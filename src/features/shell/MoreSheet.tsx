@@ -7,6 +7,7 @@ import { downloadProject, readProjectFile } from '../../core/persistence/transfe
 import { saveCurrentProject } from '../../core/persistence/storage';
 import { t } from '../../lib/i18n';
 import { downloadPatternPng } from '../project/exportPng';
+import { downloadPatternPdf } from '../project/exportPdf';
 
 interface MoreSheetProps {
   onClose: () => void;
@@ -80,6 +81,14 @@ export function MoreSheet({ onClose, onZoom }: MoreSheetProps): ReactElement {
       icon: '▣',
       run: run(() => {
         void downloadPatternPng(documentStore.doc).catch(() => setNote(t('file.saveFailed')));
+      }),
+    },
+    {
+      key: 'pdf',
+      label: t('pdf.title'),
+      icon: '⎙',
+      run: run(() => {
+        void downloadPatternPdf(documentStore.doc).catch(() => setNote(t('file.saveFailed')));
       }),
     },
     { key: 'export', label: t('file.export'), icon: '⤒', run: run(() => downloadProject(doc)) },

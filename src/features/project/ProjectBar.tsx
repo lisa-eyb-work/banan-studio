@@ -8,6 +8,7 @@ import { t } from '../../lib/i18n';
 import { craftOf, type CraftId } from '../../core/model/document';
 import { FLAGS } from '../../lib/flags';
 import { downloadPatternPng } from './exportPng';
+import { downloadPatternPdf } from './exportPdf';
 
 /**
  * Save, export and import. The status chip is deliberately plain text: the user should be able to
@@ -99,6 +100,18 @@ export function ProjectBar(): ReactElement {
       >
         <span aria-hidden="true">▣</span>
         <span className="project-bar__label">{t('file.png')}</span>
+      </button>
+      <button
+        type="button"
+        className="ghost-button ghost-button--small"
+        onClick={() => {
+          void downloadPatternPdf(documentStore.doc).catch(() => setStatus('failed'));
+        }}
+        aria-label={t('pdf.title')}
+        title={t('pdf.title')}
+      >
+        <span aria-hidden="true">⎙</span>
+        <span className="project-bar__label">{t('pdf.title')}</span>
       </button>
       <button
         type="button"

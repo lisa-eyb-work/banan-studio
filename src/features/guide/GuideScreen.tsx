@@ -23,7 +23,8 @@ export function GuideScreen({ onClose }: GuideScreenProps): ReactElement {
   });
   const [index, setIndex] = useState(0);
 
-  const guide = useMemo(() => rowGuide(doc, row), [doc, row, version]);
+  // `version` is the document's revision counter: it changes on every edit, so the guide recomputes.
+  const guide = useMemo(() => rowGuide(doc, row), [doc, row, version]); // eslint-disable-line react-hooks/exhaustive-deps
   const done = rowsDone(doc);
   const current = guide.knots[Math.min(index, Math.max(0, guide.knots.length - 1))];
 

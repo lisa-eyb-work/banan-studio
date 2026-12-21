@@ -70,3 +70,9 @@ commit.
   machine-readable RGB table; the number and the name are the verified part. A code the two sources
   disagree on is not shipped at all (this is D-10 made concrete). The Arabic colour names are
   authored for this app, not translations of the DMC names.
+- **D-21** (2026-12-21, build) — The PDF is written by ~120 lines of our own code instead of a PDF
+  library: three A4 pages, each one a JPEG at export scale (2x), wrapped with a real xref table. A
+  library would add more bytes than the feature, and the writer is covered by unit tests (structure,
+  xref offsets, JPEG integrity, page size). Headless Chrome drops blob downloads in this sandbox, so
+  the automated check reads the built bytes out of the page and validates them with poppler; the
+  download path itself is the same one the PNG export uses.
