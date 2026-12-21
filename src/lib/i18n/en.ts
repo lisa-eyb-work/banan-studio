@@ -102,6 +102,7 @@ export const en: Record<MessageKey, string> = {
   'cost.beadCount': '{count} beads',
   'file.export': 'Export',
   'file.import': 'Import',
+  'file.png': 'PNG image',
   'file.autosave': 'Autosave on',
   'file.saving': 'Saving…',
   'file.saved': 'Saved',

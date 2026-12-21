@@ -102,6 +102,7 @@ export const ar = {
   'cost.beadCount': '{count} حبة',
   'file.export': 'تصدير',
   'file.import': 'استيراد',
+  'file.png': 'صورة PNG',
   'file.autosave': 'حفظ تلقائي',
   'file.saving': 'جارٍ الحفظ…',
   'file.saved': 'محفوظ',

@@ -5,6 +5,7 @@ import { ImportFailure } from '../../core/io/errors';
 import { downloadProject, readProjectFile } from '../../core/persistence/transfer';
 import { saveCurrentProject } from '../../core/persistence/storage';
 import { t } from '../../lib/i18n';
+import { downloadPatternPng } from './exportPng';
 
 /**
  * Save, export and import. The status chip is deliberately plain text: the user should be able to
@@ -70,6 +71,18 @@ export function ProjectBar(): ReactElement {
       >
         <span aria-hidden="true">⤓</span>
         <span className="project-bar__label">{t('file.export')}</span>
+      </button>
+      <button
+        type="button"
+        className="ghost-button ghost-button--small"
+        onClick={() => {
+          void downloadPatternPng(documentStore.doc).catch(() => setStatus('failed'));
+        }}
+        aria-label={t('file.png')}
+        title={t('file.png')}
+      >
+        <span aria-hidden="true">▣</span>
+        <span className="project-bar__label">{t('file.png')}</span>
       </button>
       <button
         type="button"
