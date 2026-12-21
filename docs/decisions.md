@@ -1,0 +1,55 @@
+# Decisions
+
+Numbered, dated, with the reason and who decided. A decision is never edited away: a later entry
+says what it supersedes and why. Every commit that changes a decision adds its line in the same
+commit.
+
+- **D-1** (2026-12-21, Ahmed) — Build «بنان ستوديو» as a client-side web app per the PRD: no
+  accounts, no cloud, Arabic UI, offline-capable.
+- **D-2** (2026-12-21, Ahmed) — Default font Cairo; four OFL fonts bundled (Cairo, Amiri, Noto
+  Naskh Arabic, IBM Plex Sans Arabic) with their licence files.
+- **D-3** (2026-12-21, Ahmed) — Prices in integer minor units, EGP by default, changeable per
+  project; the cost headline is the purchase total in whole packs.
+- **D-4** (2026-12-21, Ahmed) — Exports: PNG and PDF. No photo import. No dark theme.
+- **D-5** (2026-12-21, Ahmed) — Repository `lisa-eyb-work/banan-studio`, public, MIT for the code,
+  CC BY 4.0 for the demo patterns; push directly to `main`, no branches or pull requests.
+- **D-6** (2026-12-21, build) — The Arabic text pipeline runs on the main thread for now: font
+  registration inside a worker hung in Chrome, and a hung import is worse than a synchronous one.
+  Revisit when the worker path is proven; recorded so the compromise is visible, not forgotten.
+- **D-7** (2026-12-21, Ahmed) — Brand: «من تطوير EYB Tech», real logo, `https://eybtech.com`, in
+  footer, About and README, with every URL in one constants file (`src/lib/brand.ts`).
+- **D-8** (2026-12-21, Ahmed) — The product's identity is the Arabic name «بنان ستوديو»; the craft
+  label in the UI is «سوار عُقد» with «نول مغربي» as a small description underneath.
+- **D-9** (2026-12-21, Ahmed) — «نحوّل المشروع كله لأساور»: bracelets are the only product in the
+  UI; bead mode leaves the navigation and stays in the code behind a hidden flag, not deleted.
+  **Superseded by D-15.**
+- **D-10** (2026-12-21, Ahmed) — DMC codes must be verified against a documented public source; an
+  unconfirmed code is omitted rather than guessed, and an approximate hex is labelled «تقريبي».
+- **D-11** (2026-12-21, Ahmed) — In a bracelet, rows run around the wrist and knots stack across
+  the band. The cylinder preview is built that way. «عدد الخيوط» and «عدد الألوان» are separate
+  figures and must never be merged.
+- **D-12** (2026-12-21, Ahmed) — The phone is the primary target, not the desktop: one-row header,
+  one primary action plus a «⋯» sheet, 44×44 touch targets, safe-area insets, and DOM measurements
+  at 360 / 390 / 430 before any stage is accepted.
+- **D-13** (2026-12-21, Ahmed) — All ten ideas for 2.0 are approved and ordered: thread calculator →
+  wrist sizes → guide with progress → Arabic letters → library and remix → photo to pattern →
+  thread alternatives → product page → pricing → learning mode. See `docs/roadmap-2.0.md`.
+- **D-14** (2026-12-21, Ahmed) — 3D preview is its own phase after v1, with a technical plan first
+  (library, model licence, instancing, bundle size, fallback). The 2D preview stays as the
+  fallback and is never removed. Shapes are a system (model + mapping function), not a fixed list.
+  The mannequin is procedural (our own code, no face, no licence, no download).
+- **D-15** (2026-12-21, Ahmed) — **Supersedes D-9.** Bead earrings are a second product and beads
+  come back into the app as that product, not hidden. Bracelets are knots; earrings are brick
+  stitch. A shape is a **closed path with a bead width (1/2/3), a top cluster and a hanger**, not a
+  surface a pattern wraps around. Reason: Banan actually makes these earrings — hollow brick-stitch
+  shapes with a small cluster and a gold hook — and a bracelet-only app cannot describe them.
+  `mapPattern` becomes `mapOntoPath(path, width, pattern)`, which places beads in brick order and
+  refuses a path whose width is inconsistent. v1 shapes: chevron/triangle, diamond, square, circle,
+  heart, drop, half arc.
+- **D-16** (2026-12-21, Ahmed) — Live documentation: `docs/plan.md` is the master plan with each
+  stage's status and measurable acceptance criteria, and any stage that finishes updates
+  `plan.md` and adds a line to `decisions.md` in the same commit.
+- **D-17** (2026-12-21, Ahmed) — The README is Arabic primary with `README.en.md` as its English
+  twin: Banan logo first, then EYB Tech, `@EYB-Tech` with `https://eybtech.com`, real app
+  screenshots, idea, usage, features, credits. Written as the last step before deploy, not at the
+  last minute.

@@ -96,6 +96,16 @@ Shapes for v1 of this phase:
 | Ring                | short cylinder                       | rows around, knots across                            | palm side                      |
 | Pendant / medallion | disc with a bail                     | rows fill the face                                   | top, under the bail            |
 
+### Earrings are a path, not a surface (D-15)
+
+Banan's earrings are hollow brick-stitch shapes: a closed path about three beads wide that runs
+around and comes back on itself, with a small two-row cluster at the top and a gold hook. So an
+earring shape is **`{ path: Point[], beadWidth: 1|2|3, cluster: Pattern, hanger: Point }`**, and
+`mapOntoPath(path, width, pattern)` places beads in brick order along it (alternating rows offset by
+half a bead) and **refuses a path whose width is inconsistent** rather than smoothing it. In 2D the
+path is drawn as a bead line with stitch-direction marks, so the maker knows which way to work.
+v1 shapes: chevron/triangle, diamond, square, circle, heart, drop, half arc.
+
 ### When the pattern does not divide the shape
 
 This is the case that must never be silent:
