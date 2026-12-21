@@ -255,19 +255,17 @@ export function App(): ReactElement {
 
       <footer className="statusbar">
         <span className="statusbar__item statusbar__item--cell">
-          {t('status.cell')}:{' '}
           {status ? (
-            <NumPair
-              left={status.row + 1}
-              right={status.col + 1}
-              separator="·"
-              numerals={doc.numerals}
-            />
+            <>
+              {t('status.row')} <Num value={status.row + 1} numerals={doc.numerals} /> ·{' '}
+              {t('status.col')} <Num value={status.col + 1} numerals={doc.numerals} />
+            </>
           ) : (
-            '—'
+            t('status.cell')
           )}
         </span>
         <span className="statusbar__item">
+          {t('status.size')}:{' '}
           <NumPair left={doc.width} right={doc.height} separator="×" numerals={doc.numerals} />
         </span>
         <span className="statusbar__item statusbar__item--wide">
