@@ -7,6 +7,7 @@ export interface UiState {
   activeColor: number;
   showGrid: boolean;
   showAbout: boolean;
+  textOpen: boolean;
   panel: 'palette' | 'cost';
   panelOpen: boolean;
   status: { row: number; col: number; index: number } | null;
@@ -14,6 +15,7 @@ export interface UiState {
   setActiveColor: (index: number) => void;
   toggleGrid: () => void;
   setAbout: (open: boolean) => void;
+  setTextOpen: (open: boolean) => void;
   setPanel: (panel: 'palette' | 'cost') => void;
   setPanelOpen: (open: boolean) => void;
   setStatus: (status: UiState['status']) => void;
@@ -24,6 +26,7 @@ export const useUi = create<UiState>((set) => ({
   activeColor: 0,
   showGrid: true,
   showAbout: false,
+  textOpen: false,
   panel: 'palette',
   panelOpen: false,
   status: null,
@@ -31,6 +34,7 @@ export const useUi = create<UiState>((set) => ({
   setActiveColor: (activeColor) => set({ activeColor }),
   toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
   setAbout: (showAbout) => set({ showAbout }),
+  setTextOpen: (textOpen) => set({ textOpen }),
   setPanel: (panel) => set({ panel }),
   setPanelOpen: (panelOpen) => set({ panelOpen }),
   setStatus: (status) => set({ status }),

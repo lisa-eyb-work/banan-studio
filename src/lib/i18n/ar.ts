@@ -46,6 +46,23 @@ export const ar = {
   'footer.madeBy': 'من تطوير EYB Tech',
   'common.close': 'إغلاق',
   'common.beads': 'خرزة',
+  'common.cancel': 'إلغاء',
+  'text.title': 'نص عربي',
+  'text.open': 'نص',
+  'text.placeholder': 'اكتب كلمة أو سطرًا…',
+  'text.font': 'الخط',
+  'text.width': 'العرض بالخرز',
+  'text.threshold': 'رفيع ↔ عريض',
+  'text.outline': 'هالة حول الحروف',
+  'text.guard': 'هذه الكلمة تحتاج {min} خرزة عرض على الأقل لتبقى مقروءة.',
+  'text.useWidth': 'استخدم {min}',
+  'text.tooNarrow': 'العرض المطلوب أضيق من الحد الأدنى، فالكلمة هتطلع غير مقروءة.',
+  'text.convert': 'حوّل إلى باترن',
+  'text.checking': 'بنجرّب العرض…',
+  'text.height': 'الارتفاع الناتج',
+  'text.ms': 'زمن الحساب',
+  'text.empty': 'اكتب كلمة الأول.',
+  'text.workerError': 'محرّك النص وقع في مشكلة. جرّب تاني أو غيّر الخط.',
 } as const;
 
 export type MessageKey = keyof typeof ar;

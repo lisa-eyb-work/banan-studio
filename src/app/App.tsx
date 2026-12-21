@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { useEffect, useRef } from 'react';
 import { EditorCanvas } from '../features/editor/EditorCanvas';
+import { TextDialog } from '../features/text/TextDialog';
 import { PalettePanel } from '../features/palette/PalettePanel';
 import { CostPanel } from '../features/cost/CostPanel';
 import { documentStore } from './document';
@@ -22,7 +23,17 @@ const TOOLS: Array<{ id: ToolId; label: string; icon: string; key: string }> = [
 
 export function App(): ReactElement {
   const version = useDocumentVersion();
-  const { tool, setTool, panel, setPanel, showAbout, setAbout, panelOpen, setPanelOpen } = useUi();
+  const {
+    tool,
+    setTool,
+    panel,
+    setPanel,
+    showAbout,
+    setAbout,
+    panelOpen,
+    setPanelOpen,
+    setTextOpen,
+  } = useUi();
   const status = useUi((state) => state.status);
   const doc = documentStore.doc;
   const canvasHost = useRef<HTMLDivElement | null>(null);
@@ -110,6 +121,13 @@ export function App(): ReactElement {
             aria-label={t('editor.zoomOut')}
           >
             −
+          </button>
+          <button
+            type="button"
+            className="primary-button primary-button--compact"
+            onClick={() => setTextOpen(true)}
+          >
+            {t('text.open')}
           </button>
           <button type="button" className="ghost-button" onClick={() => setAbout(true)}>
             {t('editor.about')}
@@ -211,6 +229,8 @@ export function App(): ReactElement {
           {t('about.productPage')}
         </a>
       </footer>
+
+      <TextDialog />
 
       {showAbout ? (
         <div className="modal" role="dialog" aria-modal="true" aria-label={t('about.title')}>

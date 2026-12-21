@@ -439,3 +439,133 @@
     display: none;
   }
 }
+
+.modal__card--wide {
+  width: min(560px, 100%);
+  text-align: start;
+}
+
+.modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-block-start: var(--space-4);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  margin-block-end: var(--space-3);
+}
+
+.field--row {
+  grid-auto-flow: column;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.field__inline {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.field__inline--grow {
+  flex: 1;
+}
+
+.field__label {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.field__input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  font: inherit;
+  resize: vertical;
+}
+
+.field__number {
+  width: 84px;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  text-align: center;
+}
+
+.chips {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.chip {
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface-raised);
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.chip--active {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.preview {
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  padding: var(--space-3);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+}
+
+.preview__canvas {
+  max-width: 100%;
+  image-rendering: pixelated;
+}
+
+.preview__status,
+.preview__meta {
+  color: var(--color-muted);
+  font-size: var(--text-meta);
+}
+
+.guard {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: #fdf3e3;
+  color: #8a5a00;
+  font-size: var(--text-meta);
+}
+
+.guard--error {
+  background: #fbeaea;
+  color: var(--color-danger);
+}
+
+.primary-button--compact {
+  min-height: 40px;
+  padding: 0 var(--space-4);
+}
+
+.primary-button[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .field--row {
+    grid-auto-flow: row;
+  }
+}

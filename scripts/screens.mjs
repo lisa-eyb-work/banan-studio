@@ -52,6 +52,7 @@ const browser = await puppeteer.launch({
 const shots = [
   { name: 'desktop', width: 1280, height: 900, dpr: 1 },
   { name: 'phone', width: 390, height: 844, dpr: 2, mobile: true },
+  { name: 'text-dialog', width: 1280, height: 900, dpr: 1, openText: true },
 ];
 
 try {
@@ -72,6 +73,20 @@ try {
     await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'networkidle0' });
     await page.waitForSelector('canvas', { timeout: 15000 });
     await new Promise((resolve) => setTimeout(resolve, 900));
+    if (shot.openText) {
+      const [button] = await page.$$('button');
+      const buttons = await page.$$eval('button', (nodes) => nodes.map((node) => node.textContent));
+      const index = buttons.findIndex((label) => label && label.trim() === 'نص');
+      if (index >= 0) {
+        const nodes = await page.$$('button');
+        await nodes[index].click();
+        await page.waitForSelector('.preview__canvas', { timeout: 15000 });
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+      } else {
+        console.log('text button not found', buttons.slice(0, 8));
+      }
+      void button;
+    }
     const path = `/downloads/banan-${shot.name}.png`;
     await page.screenshot({ path });
     if (shot.name === 'desktop') {
