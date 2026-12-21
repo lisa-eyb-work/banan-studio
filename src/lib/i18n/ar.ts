@@ -89,6 +89,7 @@ export const ar = {
   'preview.three': 'مجسّم 3D',
   'preview.threeLoading': 'بنجهّز المجسّم…',
   'preview.threeUnsupported': 'المتصفح ده مش بيدعم WebGL2، فالمعاينة 2D هي المتاحة.',
+  'preview.threeSlow': 'الجهاز ده بطيء في المجسّم، فعرضنا المعاينة ٢D. الشغل كله زي ما هو.',
   'preview.threeStats': 'المجسّم',
   'preview.statKnots': 'عقدة',
   'preview.statDraws': 'رسمة',

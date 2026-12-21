@@ -89,6 +89,7 @@ export const en: Record<MessageKey, string> = {
   'preview.three': '3D model',
   'preview.threeLoading': 'Building the model…',
   'preview.threeUnsupported': 'This browser has no WebGL2, so the 2D preview is what you get.',
+  'preview.threeSlow': 'This device is slow at the 3D model, so the 2D preview is shown. Nothing is lost.',
   'preview.threeStats': 'Model',
   'preview.statKnots': 'knots',
   'preview.statDraws': 'draw calls',

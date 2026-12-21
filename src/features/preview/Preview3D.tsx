@@ -9,13 +9,20 @@ import { createBandScene, supportsWebGL2, type Scene3D } from '../../render/thre
  * The 3D preview, in its own lazy chunk: nothing here loads until the maker asks for it, so the
  * first paint never pays for WebGL (the rule this phase was given).
  */
-export function Preview3D(): ReactElement {
+/** Below this the 3D preview is not worth the battery, and 2D is the honest answer. */
+const FPS_GATE = 24;
+
+export function Preview3D({ onSlow }: { onSlow?: (fps: number) => void }): ReactElement {
   const version = useDocumentVersion();
   const numerals = documentStore.doc.numerals;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<Scene3D | null>(null);
   const [failed] = useState(() => !supportsWebGL2());
+  const onSlowRef = useRef(onSlow);
+  useEffect(() => {
+    onSlowRef.current = onSlow;
+  }, [onSlow]);
   const [stats, setStats] = useState<{
     drawCalls: number;
     triangles: number;
@@ -42,8 +49,15 @@ export function Preview3D(): ReactElement {
     const observer = new ResizeObserver(applySize);
     observer.observe(host);
     const timer = window.setTimeout(() => setStats(scene.stats()), 400);
+    // Give the device two seconds of real frames, then decide once. Below the gate the caller drops
+    // back to the 2D preview instead of leaving the maker with a stuttering model.
+    const gate = window.setTimeout(() => {
+      const fps = scene.fps();
+      if (fps > 0 && fps < FPS_GATE) onSlowRef.current?.(fps);
+    }, 2000);
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(gate);
       observer.disconnect();
       sceneRef.current = null;
       scene.dispose();

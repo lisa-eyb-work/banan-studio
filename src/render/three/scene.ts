@@ -12,6 +12,8 @@ export interface Scene3D {
   setDocument(doc: PatternDocument): void;
   dispose(): void;
   stats(): { drawCalls: number; triangles: number; knots: number };
+  /** Frames per second over the last measured second; 0 until there is enough data. */
+  fps(): number;
 }
 
 /** Cheap capability check, run before the component ever creates a renderer. */
@@ -145,10 +147,21 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   let frame = 0;
   let running = true;
   let last = 0;
+  // The performance gate: a real measurement of this device, not an assumption.
+  let framesInWindow = 0;
+  let windowStart = 0;
+  let measuredFps = 0;
 
   const loop = (time: number): void => {
     if (!running) return;
     frame = requestAnimationFrame(loop);
+    if (windowStart === 0) windowStart = time;
+    framesInWindow += 1;
+    if (time - windowStart >= 1000) {
+      measuredFps = (framesInWindow * 1000) / (time - windowStart);
+      framesInWindow = 0;
+      windowStart = time;
+    }
     if (time - last < 1000 / 45) return;
     last = time;
     if (idleSpin) group.rotation.y += 0.004;
@@ -205,6 +218,9 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.render(scene, camera);
+    },
+    fps(): number {
+      return measuredFps;
     },
     setDocument(next: PatternDocument): void {
       if (next === doc) return;

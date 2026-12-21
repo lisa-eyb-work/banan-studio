@@ -37,6 +37,7 @@ export function BraceletPreview({ onClose }: { onClose: () => void }): ReactElem
   // The cylinder now fits itself to both axes, so it is the honest default on every screen;
   // the flat strip stays one tap away as the fallback Ahmed asked for.
   const [mode, setMode] = useState<ViewMode>('cylinder');
+  const [slow3d, setSlow3d] = useState(false);
   const kind = kindOf(doc);
   // An earring is not a band: wrapping it into a tube produces a shape that is not the piece, so it
   // keeps the 2D preview until the flat 3D panel exists (D-37).
@@ -82,6 +83,7 @@ export function BraceletPreview({ onClose }: { onClose: () => void }): ReactElem
             <p className="preview__hint">
               {craftOf(doc) === 'knots' ? t('craft.knotsHint') : t('craft.beads')} · {worn}
             </p>
+            {slow3d ? <p className="preview__hint">{t('preview.threeSlow')}</p> : null}
           </div>
           <button type="button" className="ghost-button" onClick={onClose}>
             {t('common.close')}
@@ -96,7 +98,12 @@ export function BraceletPreview({ onClose }: { onClose: () => void }): ReactElem
               </div>
             }
           >
-            <Preview3D />
+            <Preview3D
+              onSlow={() => {
+                setSlow3d(true);
+                setMode('cylinder');
+              }}
+            />
           </Suspense>
         ) : (
           <div className="preview__stage" ref={hostRef}>

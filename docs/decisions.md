@@ -190,3 +190,10 @@ commit.
   A wrong model is worse than no model. The same rule fixed the camera: it frames the band rather
   than the whole body, and a finger turns the model (pointer events, so touch works), which stops the
   idle spin while the finger is down.
+
+- **D-38** (2026-12-21, main) — The 3D preview has a performance gate, and it measures instead of
+  assuming. The scene counts its own frames per second over each second; two seconds after the model
+  opens, if that rate is under 24 the preview drops back to the 2D view and says why in one line
+  («الجهاز ده بطيء في المجسّم…»), with nothing lost in the pattern. The scene's loop is capped at 45
+  fps by design, so a healthy device reports about 45 and only a genuinely slow one falls through the
+  gate. A frame-rate number is only reported with the device, browser and viewport it was measured on.
