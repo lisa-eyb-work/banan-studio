@@ -9,7 +9,7 @@ import { useUi, type ToolId } from './store';
 import { BRAND, assetUrl } from '../lib/brand';
 import { t } from '../lib/i18n';
 import { zoomBy } from '../render/viewport-store';
-import { formatInt } from '../core/cost/money';
+import { Num, NumPair } from '../ui/Num';
 import './app.css';
 
 const TOOLS: Array<{ id: ToolId; label: string; icon: string; key: string }> = [
@@ -175,16 +175,23 @@ export function App(): ReactElement {
       <footer className="statusbar">
         <span className="statusbar__item statusbar__item--cell">
           {t('status.cell')}:{' '}
-          {status
-            ? `${formatInt(status.row + 1, doc.numerals)} · ${formatInt(status.col + 1, doc.numerals)}`
-            : '—'}
+          {status ? (
+            <NumPair
+              left={status.row + 1}
+              right={status.col + 1}
+              separator="·"
+              numerals={doc.numerals}
+            />
+          ) : (
+            '—'
+          )}
         </span>
         <span className="statusbar__item">
-          {formatInt(doc.width, doc.numerals)} × {formatInt(doc.height, doc.numerals)}
+          <NumPair left={doc.width} right={doc.height} separator="×" numerals={doc.numerals} />
         </span>
         <span className="statusbar__item statusbar__item--wide">
           {t('status.progress')}:{' '}
-          {formatInt(doc.progress.rows.filter((v) => v === 1).length, doc.numerals)}
+          <Num value={doc.progress.rows.filter((v) => v === 1).length} numerals={doc.numerals} />
         </span>
         <span className="statusbar__spacer" />
         <a
@@ -228,10 +235,9 @@ export function App(): ReactElement {
           </div>
         </div>
       ) : null}
-      <span
-        className="visually-hidden"
-        aria-live="polite"
-      >{`${t('status.beads')} ${formatInt(doc.cells.length, doc.numerals)} — ${version}`}</span>
+      <span className="visually-hidden" aria-live="polite">
+        {t('status.beads')} <Num value={doc.cells.length} numerals={doc.numerals} /> — {version}
+      </span>
     </div>
   );
 }

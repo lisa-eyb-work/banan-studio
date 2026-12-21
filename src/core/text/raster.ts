@@ -82,10 +82,11 @@ export function rasterizeText(options: RasterOptions): RasterResult {
   if (widest <= 0) widest = REF;
 
   let pxPerBead = options.pxPerBead ?? 12;
-  const widthPx = options.widthBeads * pxPerBead;
-  // A 3% margin each side: the ink box is measured at 100 px and rounding at the target size
-  // can still push a tail one pixel past the edge.
-  const fitWidth = widthPx * 0.94;
+  // One bead of margin on every side: dots above and below sit outside the em box, and a
+  // mask whose ink touches its own edge means a letter was cut, which the product must never
+  // produce. The margin is part of the word box the user asks for.
+  const padBeads = 1;
+  const fitWidth = Math.max(1, (options.widthBeads - padBeads * 2) * pxPerBead * 0.98);
   let fontSizePx = (fitWidth / widest) * REF;
 
   // Height of the text block in beads, from real font metrics, not a guess.
@@ -94,7 +95,7 @@ export function rasterizeText(options: RasterOptions): RasterResult {
   const descentRatio = (metrics.actualBoundingBoxDescent || REF * 0.25) / REF;
   const blockHeightPx =
     (ascentRatio + descentRatio) * fontSizePx + (lines.length - 1) * lineHeightRatio * fontSizePx;
-  let heightBeads = Math.max(1, Math.ceil(blockHeightPx / pxPerBead));
+  let heightBeads = Math.max(1, Math.ceil(blockHeightPx / pxPerBead) + padBeads * 2);
 
   let widthPxFinal = Math.round(options.widthBeads * pxPerBead);
   let heightPxFinal = Math.round(heightBeads * pxPerBead);
@@ -119,7 +120,7 @@ export function rasterizeText(options: RasterOptions): RasterResult {
     context.textBaseline = 'alphabetic';
     context.fillStyle = '#000';
     const lineStep = lineHeightRatio * size;
-    const ascent = ascentRatio * size;
+    const ascent = padBeads * pxPerBead + ascentRatio * size;
     const drawX = widthPxFinal / 2 + inkShift * (size / REF);
     lines.forEach((line, index) => {
       context.fillText(line, drawX, ascent + index * lineStep);

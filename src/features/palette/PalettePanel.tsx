@@ -3,7 +3,7 @@ import { countByColor } from '../../core/model/cells';
 import { documentStore } from '../../app/document';
 import { useDocumentVersion } from '../../app/useDocument';
 import { useUi } from '../../app/store';
-import { formatInt } from '../../core/cost/money';
+import { Num } from '../../ui/Num';
 import { t } from '../../lib/i18n';
 
 export function PalettePanel(): ReactElement {
@@ -19,7 +19,9 @@ export function PalettePanel(): ReactElement {
     <section className="panel" aria-label={t('palette.title')}>
       <header className="panel__header">
         <h2>{t('palette.title')}</h2>
-        <span className="panel__meta">{formatInt(doc.palette.length, numerals)}</span>
+        <span className="panel__meta">
+          <Num value={doc.palette.length} numerals={numerals} />
+        </span>
       </header>
       <div className="swatches" role="listbox" aria-label={t('palette.title')}>
         {doc.palette.map((entry, index) => (
@@ -35,7 +37,9 @@ export function PalettePanel(): ReactElement {
             <span className="swatch__chip" style={{ background: entry.hex }} />
             <span className="swatch__body">
               <span className="swatch__name">{entry.name}</span>
-              <span className="swatch__count">{formatInt(counts[index] ?? 0, numerals)}</span>
+              <span className="swatch__count">
+                <Num value={counts[index] ?? 0} numerals={numerals} />
+              </span>
             </span>
           </button>
         ))}

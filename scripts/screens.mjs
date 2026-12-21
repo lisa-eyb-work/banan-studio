@@ -74,6 +74,19 @@ try {
     await new Promise((resolve) => setTimeout(resolve, 900));
     const path = `/downloads/banan-${shot.name}.png`;
     await page.screenshot({ path });
+    if (shot.name === 'desktop') {
+      // Two close-ups at 2x so the numerals can be read without zooming a 1280 px screenshot.
+      await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 2 });
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await page.screenshot({
+        path: '/downloads/banan-status.png',
+        clip: { x: 0, y: 858, width: 1280, height: 42 },
+      });
+      await page.screenshot({
+        path: '/downloads/banan-palette.png',
+        clip: { x: 0, y: 56, width: 300, height: 320 },
+      });
+    }
     console.log(`${shot.name}: ${path}${errors.length ? ' ERRORS: ' + errors.join(' | ') : ''}`);
     await page.close();
   }

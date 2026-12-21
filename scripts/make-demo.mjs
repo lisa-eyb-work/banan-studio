@@ -8,7 +8,7 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const PORT = 8791;
 const WIDTH = 51;
 const HEIGHT = 71;
-const WORD_WIDTH = 37;
+const WORD_WIDTH = 41;
 
 // The demo palette is the logo's own watercolour set: cream paper, indigo ink, turquoise
 // frame, and the rose/orange/mint accents used for the small motifs.
@@ -19,6 +19,7 @@ const PALETTE = [
   { code: 'D', name: 'وردي', hex: '#D5687B' },
   { code: 'E', name: 'برتقالي', hex: '#DA8944' },
   { code: 'F', name: 'نعناعي', hex: '#69BEA2' },
+  { code: 'G', name: 'نيلي فاتح', hex: '#5C77A8' },
 ];
 
 const MIME = {
@@ -112,7 +113,17 @@ function compose(mask) {
   };
   for (let row = startRow - 1; row <= startRow + wordHeight; row += 1) {
     for (let col = startCol - 1; col <= startCol + wordWidth; col += 1) {
-      if (at(col, row) === 1) set(col, row, 1);
+      if (at(col, row) === 1) {
+        set(col, row, 1);
+      } else {
+        // A one-cell halo under the word: at this bead count the joins are one cell wide, and
+        // the halo is what keeps the word readable on the chart (R-TXT-6 outline).
+        let near = 0;
+        for (let dy = -1; dy <= 1 && near === 0; dy += 1)
+          for (let dx = -1; dx <= 1 && near === 0; dx += 1)
+            if (at(col + dx, row + dy) === 1) near = 1;
+        if (near === 1) set(col, row, 6);
+      }
     }
   }
 
@@ -192,6 +203,12 @@ try {
     grid: { encoding: 'rle', rows },
     progress: { encoding: 'rle', rows: [[0, 12]] },
   };
+  // The mask is also a test fixture: orientation and clipping are checked in CI without a browser.
+  await mkdir(join(ROOT, 'tests/fixtures/text'), { recursive: true });
+  await writeFile(
+    join(ROOT, 'tests/fixtures/text/banan-mask.json'),
+    `${JSON.stringify({ text: 'بنان', font: 'Cairo', weight: 900, widthBeads: WORD_WIDTH, threshold: 0.3, width: mask.width, height: mask.height, data: mask.data }, null, 2)}\n`,
+  );
   await mkdir(join(ROOT, 'src/data'), { recursive: true });
   await writeFile(
     join(ROOT, 'src/data/demo-pattern.json'),

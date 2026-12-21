@@ -98,13 +98,14 @@ function rasterizeText(options) {
   if (widest <= 0) widest = REF;
   let pxPerBead = options.pxPerBead ?? 12;
   const widthPx = options.widthBeads * pxPerBead;
-  const fitWidth = widthPx * 0.94;
+  const padBeads = 1;
+  const fitWidth = Math.max(1, (options.widthBeads - padBeads * 2) * pxPerBead * 0.98);
   let fontSizePx = fitWidth / widest * REF;
   const metrics = measureCtx.measureText("\u0628\u0646\u0627\u0646");
   const ascentRatio = (metrics.actualBoundingBoxAscent || REF * 0.8) / REF;
   const descentRatio = (metrics.actualBoundingBoxDescent || REF * 0.25) / REF;
   const blockHeightPx = (ascentRatio + descentRatio) * fontSizePx + (lines.length - 1) * lineHeightRatio * fontSizePx;
-  let heightBeads = Math.max(1, Math.ceil(blockHeightPx / pxPerBead));
+  let heightBeads = Math.max(1, Math.ceil(blockHeightPx / pxPerBead) + padBeads * 2);
   let widthPxFinal = Math.round(options.widthBeads * pxPerBead);
   let heightPxFinal = Math.round(heightBeads * pxPerBead);
   let reducedResolution = false;
@@ -124,7 +125,7 @@ function rasterizeText(options) {
     context.textBaseline = "alphabetic";
     context.fillStyle = "#000";
     const lineStep = lineHeightRatio * size;
-    const ascent = ascentRatio * size;
+    const ascent = padBeads * pxPerBead + ascentRatio * size;
     const drawX = widthPxFinal / 2 + inkShift * (size / REF);
     lines.forEach((line, index) => {
       context.fillText(line, drawX, ascent + index * lineStep);
@@ -141,7 +142,8 @@ function rasterizeText(options) {
       if (alpha2[x] > 8 || alpha2[(heightPxFinal - 1) * widthPxFinal + x] > 8) return true;
     }
     for (let y = 0; y < heightPxFinal; y += 1) {
-      if (alpha2[y * widthPxFinal] > 8 || alpha2[y * widthPxFinal + widthPxFinal - 1] > 8) return true;
+      if (alpha2[y * widthPxFinal] > 8 || alpha2[y * widthPxFinal + widthPxFinal - 1] > 8)
+        return true;
     }
     return false;
   };
@@ -151,7 +153,12 @@ function rasterizeText(options) {
   let alpha = readAlpha(ctx);
   for (let attempt = 0; attempt < 4 && touchesEdge(alpha); attempt += 1) {
     fontSizePx *= 0.94;
-    heightBeads = Math.max(1, Math.ceil(((ascentRatio + descentRatio) * fontSizePx + (lines.length - 1) * lineHeightRatio * fontSizePx) / pxPerBead));
+    heightBeads = Math.max(
+      1,
+      Math.ceil(
+        ((ascentRatio + descentRatio) * fontSizePx + (lines.length - 1) * lineHeightRatio * fontSizePx) / pxPerBead
+      )
+    );
     heightPxFinal = Math.round(heightBeads * pxPerBead);
     canvas = makeCanvas(widthPxFinal, heightPxFinal);
     ctx = canvas.getContext("2d", { willReadFrequently: true });

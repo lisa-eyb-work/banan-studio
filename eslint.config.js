@@ -34,6 +34,10 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
+    files: ['scripts/check-numbers.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+  {
     files: ['scripts/demo-entry.ts'],
     languageOptions: { globals: globals.browser },
   },

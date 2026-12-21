@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { calculateCost } from '../../core/cost/calculate';
-import { formatInt } from '../../core/cost/money';
+import { Num } from '../../ui/Num';
 import { patternSizeMm } from '../../core/model/document';
 import { documentStore } from '../../app/document';
 import { useDocumentVersion } from '../../app/useDocument';
@@ -22,11 +22,15 @@ export function CostPanel(): ReactElement {
       <dl className="stats">
         <div className="stat">
           <dt>{t('cost.beads')}</dt>
-          <dd>{formatInt(cost.totalBeads, numerals)}</dd>
+          <dd>
+            <Num value={cost.totalBeads} numerals={numerals} />
+          </dd>
         </div>
         <div className="stat">
           <dt>{t('cost.colors')}</dt>
-          <dd>{formatInt(cost.lines.length, numerals)}</dd>
+          <dd>
+            <Num value={cost.lines.length} numerals={numerals} />
+          </dd>
         </div>
         <div className="stat">
           <dt>{t('cost.size')}</dt>
@@ -41,7 +45,9 @@ export function CostPanel(): ReactElement {
           <li key={line.entry.id} className="cost-line">
             <span className="cost-line__chip" style={{ background: line.entry.hex }} />
             <span className="cost-line__name">{line.entry.name}</span>
-            <span className="cost-line__count">{formatInt(line.chartCount, numerals)}</span>
+            <span className="cost-line__count">
+              <Num value={line.chartCount} numerals={numerals} />
+            </span>
           </li>
         ))}
       </ul>
