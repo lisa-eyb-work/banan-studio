@@ -238,3 +238,14 @@ commit.
   with no button beside it is invisible on a phone; one finger orbits, two fingers pinch, and the
   idle spin is gone so the piece holds the angle the maker chose.
 
+- **D-41** (2026-12-21, build) — An earring hangs from an ear. The flat backing panel is gone from the
+  earring path: the model is a 56 mm ear — a bezier silhouette extruded with a bevel for the helix, a
+  darker bowl and concha in front, a lobe — and a small wire ring at the lobe is the attachment point.
+  Three balls read as a bean with wings (tried, rejected on a screenshot), and an extruded outline is
+  what makes the shape legible. The piece hangs from that ring: its lattice is offset so its top edge
+  sits 1.5 mm under the pivot, a thin wire reaches from the ring to the piece's own top row (a crescent
+  has an empty top row, and without the wire the beadwork floats), and the hanger swings as a pendulum
+  — gravity plus a restoring force, damped — so a finger drags it and it settles by itself. The
+  attachment and the swing are what the piece needed; the ear itself is a simplified body, not a
+  portrait: the bowl is an oval patch and there is no head around it.
+

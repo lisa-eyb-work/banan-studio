@@ -64,6 +64,12 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   });
   let body: THREE.Mesh | null = null;
   let limb: THREE.Mesh | null = null;
+  // The hanging assembly: the ear, and the hanger the piece swings from.
+  let earAssembly: THREE.Group | null = null;
+  let hanger: THREE.Group | null = null;
+  let swing = 0;
+  let swingSpeed = 0;
+  let swingClock = 0;
   const limbMaterial = new THREE.MeshStandardMaterial({
     color: 0xc9ab8c,
     roughness: 0.85,
@@ -71,9 +77,11 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   });
   // A hanging piece sits on a light, neutral backing: the panel is there to hold the knots, not to be
   // a black slab behind them (the preview should read as a product, not as an editor).
-  const panelMaterial = new THREE.MeshStandardMaterial({
-    color: 0xfaf5ec,
-    roughness: 0.95,
+  // A hanging piece hangs from an ear, so the ear is the body: the same skin as the wrist, with a
+  // darker bowl and a lobe the piece is attached to. No backing panel (D-41).
+  const innerEarMaterial = new THREE.MeshStandardMaterial({
+    color: 0xb08f74,
+    roughness: 0.9,
     metalness: 0,
   });
 
@@ -119,8 +127,9 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   const colour = new THREE.Color();
   let triangles = 0;
 
-  /** Half the model's size in millimetres, the number the framing is built from. */
-  let fitRadius = 100;
+  /** Half the model's size in millimetres, per axis: the framing fits both, not a bounding sphere. */
+  let fitHalfWidth = 100;
+  let fitHalfHeight = 100;
   /** Where the maker is looking from, and how far in. 1 = the whole piece in frame. */
   const view = { azimuth: 0, elevation: 0.22, zoom: 1 };
   const MIN_ZOOM = 0.6;
@@ -134,8 +143,12 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   const applyCamera = (): void => {
     const vertical = (camera.fov * Math.PI) / 180;
     const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * Math.max(0.1, camera.aspect));
-    const narrow = Math.min(vertical, horizontal);
-    const distance = (fitRadius * 1.12) / Math.sin(narrow / 2) / view.zoom;
+    // Fit the height in the vertical field and the width in the horizontal one, and take the further
+    // of the two: a tall narrow earring on a wide stage then fills the frame instead of floating.
+    const byHeight = (fitHalfHeight * 1.08) / Math.tan(vertical / 2);
+    const byWidth = (fitHalfWidth * 1.08) / Math.tan(horizontal / 2);
+    const distance = Math.max(byHeight, byWidth) / view.zoom;
+    const fitRadius = Math.hypot(fitHalfWidth, fitHalfHeight);
     const flatness = Math.cos(view.elevation);
     camera.position.set(
       distance * flatness * Math.sin(view.azimuth),
@@ -173,18 +186,66 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       knotGeometry = buildKnotGeometry(placements.length);
     }
 
+    if (earAssembly) {
+      group.remove(earAssembly);
+      earAssembly.traverse((child) => {
+        if (child instanceof THREE.Mesh) child.geometry.dispose();
+      });
+      earAssembly = null;
+      hanger = null;
+    }
     if (flat) {
-      // A hanging piece is a flat panel: a thin backing with the knots laid on it, no limb.
-      body = new THREE.Mesh(
-        new THREE.BoxGeometry(
-          panel.width + panel.knotMm * 1.2,
-          panel.height + panel.knotMm * 1.2,
-          panel.knotMm * 0.45,
-        ),
-        panelMaterial,
+      // An ear in millimetres: a 60 mm shell, a darker bowl and a lobe. The piece hangs from the
+      // lobe at a real attachment point and swings from it.
+      const assembly = new THREE.Group();
+      // The ear is a silhouette, not three balls: primitives read as a bean with wings. A bezier
+      // outline extruded a few millimetres gives the helix a real edge and the lobe its shape, and
+      // the bowl in front of it is what makes it read as an ear and not as a leaf.
+      const outline = new THREE.Shape();
+      outline.moveTo(0, -34);
+      outline.bezierCurveTo(6, -36.5, 10.5, -32, 11.5, -26);
+      outline.bezierCurveTo(13.5, -18, 14, -6, 12, 3);
+      outline.bezierCurveTo(10.5, 13, 6.5, 20.5, 0, 22);
+      outline.bezierCurveTo(-6.5, 23.5, -11, 18, -11, 9);
+      outline.bezierCurveTo(-11, 1, -7.5, -5, -5.5, -11);
+      outline.bezierCurveTo(-3.5, -19, -4, -27, 0, -34);
+      const shell = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(outline, {
+          depth: 5,
+          bevelEnabled: true,
+          bevelSize: 2.4,
+          bevelThickness: 2.4,
+          bevelSegments: 4,
+          curveSegments: 16,
+        }),
+        limbMaterial,
       );
-      body.position.set(0, 0, -panel.knotMm * 0.5);
-      group.add(body);
+      shell.position.z = -6;
+      const bowl = new THREE.Mesh(new THREE.SphereGeometry(1, 26, 20), innerEarMaterial);
+      bowl.scale.set(6.6, 11.5, 3.2);
+      bowl.position.set(-1.2, -2.5, 1.4);
+      const concha = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 16), innerEarMaterial);
+      concha.scale.set(3.2, 6.2, 2);
+      concha.position.set(-2.4, -7.5, 2.6);
+      // The ring the piece is threaded through, at the lobe.
+      const hook = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.55, 8, 24), limbMaterial);
+      hook.position.set(0, -33.4, 2.4);
+      assembly.add(shell, bowl, concha, hook);
+      assembly.rotation.y = -0.28;
+      const pivot = new THREE.Group();
+      pivot.position.set(0, -35, 2.4);
+      hanger = pivot;
+      swing = 0;
+      swingSpeed = 0;
+      swingClock = 0;
+      assembly.add(pivot);
+      // Centre the ear plus the hanging piece on the origin, so the camera's look-at is the middle of
+      // what the maker sees rather than the middle of the ear.
+      const top = 29;
+      const bottom = -35 - 1.5 - panel.height;
+      assembly.position.y = -(top + bottom) / 2;
+      earAssembly = assembly;
+      group.add(assembly);
     } else {
       const bodyGeometry = new THREE.CylinderGeometry(
         geometry.radius,
@@ -222,9 +283,11 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       const placement = placements[index];
       if (flat) {
         const dot = placement as { x: number; y: number };
-        position.set(dot.x, dot.y, 0);
+        // The lattice is centred on its own middle; hang it from the lobe instead: the piece's top
+        // edge sits 3 mm under the attachment point.
+        position.set(dot.x, dot.y - panel.height / 2 - 1.5, 0);
         quaternion.identity();
-        scale.set(1, 1, 0.8);
+        scale.set(1, 1, 1);
       } else {
         const band = placement as { angle: number; y: number };
         const cos = Math.cos(band.angle);
@@ -249,7 +312,21 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     }
     knots.instanceColor = new THREE.InstancedBufferAttribute(colours, 3);
     knots.instanceMatrix.needsUpdate = true;
-    group.add(knots);
+    if (flat && hanger) {
+      hanger.add(knots);
+      // A wire from the hook to the piece's own top row, so a shape with an empty top (a crescent)
+      // still reads as attached to the lobe instead of floating under it.
+      const highest = panel.placements.reduce((top, dot) => Math.max(top, dot.y), -Infinity);
+      const wireLength = Math.max(0.6, panel.height / 2 - highest + 1.5);
+      const wire = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.45, 0.45, wireLength, 8),
+        limbMaterial,
+      );
+      wire.position.y = -wireLength / 2;
+      hanger.add(wire);
+    } else {
+      group.add(knots);
+    }
     triangles = count * (knotGeometry.index ? knotGeometry.index.count / 3 : 0);
 
     // Frame the piece itself, not the body around it: the whole piece has to sit inside the frame
@@ -257,7 +334,11 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     // from the piece's own millimetres, so a 17 cm bracelet and a 36 cm choker are both framed.
     const contextMm = CONTEXT_MM[piece.kind];
     if (flat) {
-      fitRadius = Math.hypot(panel.width / 2, panel.height / 2) + contextMm * 0.25;
+      // The ear and the piece that hangs from it, together, at their real sizes.
+      const top = 29;
+      const bottom = -35 - 1.5 - panel.height;
+      fitHalfHeight = (top - bottom) / 2;
+      fitHalfWidth = Math.max(14, panel.width / 2) + 3;
     } else {
       const girth = girthOf(doc, piece);
       const limbRadius =
@@ -265,10 +346,8 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
           ? Math.max(1, girth / (2 * Math.PI) - geometry.knotMm * 0.9)
           : geometry.radius;
       // The body's own size decides the frame: its radius across and the context span along it.
-      fitRadius = Math.hypot(
-        Math.max(geometry.radius, limbRadius) + geometry.knotMm,
-        Math.max(geometry.width, contextMm) / 2,
-      );
+      fitHalfWidth = Math.max(geometry.radius, limbRadius) + geometry.knotMm;
+      fitHalfHeight = Math.max(geometry.width, contextMm) / 2;
     }
     applyCamera();
   };
@@ -295,6 +374,15 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     }
     if (time - last < 1000 / 45) return;
     last = time;
+    if (hanger) {
+      // A pendulum on the lobe: gravity pulls it straight down, the pivot adds the restoring force,
+      // and damping settles it. It only swings when something moved it — a finger or a resize.
+      const dt = swingClock === 0 ? 0 : Math.min(0.05, (time - swingClock) / 1000);
+      swingClock = time;
+      swingSpeed += -swing * 24 * dt - swingSpeed * 2.2 * dt;
+      swing += swingSpeed * dt;
+      hanger.rotation.z = swing;
+    }
     renderer.render(scene, camera);
   };
 
@@ -357,6 +445,11 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     const dy = event.clientY - lastY;
     lastX = event.clientX;
     lastY = event.clientY;
+    if (hanger) {
+      // A finger on a hanging piece swings it; the angle buttons and the drag still turn the view.
+      swingSpeed += dx * 0.07;
+      return;
+    }
     view.azimuth -= dx * 0.01;
     view.elevation = Math.min(1.3, Math.max(-1.3, view.elevation + dy * 0.008));
     applyCamera();
@@ -424,8 +517,11 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       canvas.removeEventListener('pointercancel', onPointerUp);
       knots?.dispose();
       body?.geometry.dispose();
+      earAssembly?.traverse((child) => {
+        if (child instanceof THREE.Mesh) child.geometry.dispose();
+      });
       bodyMaterial.dispose();
-      panelMaterial.dispose();
+      innerEarMaterial.dispose();
       knotMaterial.dispose();
       knotGeometry.dispose();
       renderer.dispose();
