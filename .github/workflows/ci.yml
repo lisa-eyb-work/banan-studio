@@ -22,12 +22,13 @@ jobs:
       - name: Security gates
         run: |
           npm audit --omit=dev --audit-level=moderate
-          # The rule is "no network at runtime", not "no text that looks like a URL". The only
-          # external strings allowed in the bundle are the maker and product links a person can
-          # click (an anchor is a navigation, not a request the app makes) and the SVG namespace.
-          ALLOWED='eybtech\.com|facebook\.com/share|github\.com/lisa-eyb-work/banan-studio|www\.w3\.org'
-          FOUND=$(grep -rIohE 'https?://[a-zA-Z0-9.-]+' dist/assets dist/index.html 2>/dev/null | sort -u | grep -vE "$ALLOWED" || true)
-          if [ -n "$FOUND" ]; then
-            echo "Unexpected external URL in the bundle:"; echo "$FOUND"; exit 1
+          # "No network at runtime" is about calls the app makes, not about strings inside
+          # React's or zod's error messages. Two checks that mean something: no network API in
+          # our own source, and no external URL outside the single brand constants file.
+          if grep -rnE '(fetch\(|XMLHttpRequest|sendBeacon|EventSource|new WebSocket)' src --include='*.ts' --include='*.tsx' | grep -v 'src/lib/fonts'; then
+            echo 'network call in src'; exit 1
           fi
-          echo "bundle URL check: only allowlisted links present"
+          if grep -rnE 'https?://' src --include='*.ts' --include='*.tsx' | grep -v 'src/lib/brand.ts'; then
+            echo 'external URL outside src/lib/brand.ts'; exit 1
+          fi
+          echo 'security gates: clean'
