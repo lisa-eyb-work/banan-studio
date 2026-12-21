@@ -25,7 +25,7 @@ jobs:
           # "No network at runtime" is about calls the app makes, not about strings inside
           # React's or zod's error messages. Two checks that mean something: no network API in
           # our own source, and no external URL outside the single brand constants file.
-          if grep -rnE '(fetch\(|XMLHttpRequest|sendBeacon|EventSource|new WebSocket)' src --include='*.ts' --include='*.tsx' | grep -v 'src/lib/fonts'; then
+          if grep -rnE '(fetch\(|XMLHttpRequest|sendBeacon|EventSource|new WebSocket)' src --include='*.ts' --include='*.tsx' | grep -v 'src/workers/text.worker.ts'; then
             echo 'network call in src'; exit 1
           fi
           if grep -rnE 'https?://' src --include='*.ts' --include='*.tsx' | grep -v 'src/lib/brand.ts'; then
