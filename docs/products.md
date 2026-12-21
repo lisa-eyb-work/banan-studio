@@ -29,8 +29,21 @@ Bead size: **6 mm** for both the pearls and the green faceted beads — the vide
 so («6mm light green faceted beads», «6mm white pearl»). Earlier this file said 4 mm as an estimate;
 that estimate is corrected here.
 
+## حلق شيفرون وإسورة عريضة — what is counted and what is not
+
+Both come from the red-and-gold video (`video-fb68d99a`), where the pieces are only shown **worn**,
+at an angle, with no working diagram. So the shape is a proposal and every number is **تقدير**:
+the chevron earring is 7 beads across at its widest and 8 rows deep (56 beads), the wide bracelet is
+13 beads across and 60 rows around the wrist (780 beads). The colours follow the video's own
+families: burgundy `#6E2233`, gold `#C9A227`, cream `#F6EFD9`, on 2 mm beads (تقدير). When a flat
+photo or a counted frame arrives, these numbers get replaced and the «تقدير» mark comes off.
+
+The chevron is drawn as nested Vs: a gold rim along the top edge (the hook end) and gold arms with a
+cream lining, on burgundy. The bracelet is peyote: gold along both edges, a gold band every ten rows,
+and a diamond with a cream halo repeating around the band.
+
 ## Pieces still to build
 
-From `docs/collection-analysis.md`: chevron earrings, a choker with a medallion, a necklace with a
-pendant, a wide bracelet, a fringe bracelet and a ring. The choker, bracelet and fringe bracelet are
-peyote; the earrings are brick. Every size for those is **تقدير** until a flat photo exists.
+From `docs/collection-analysis.md`: a choker with a medallion, a necklace with a pendant, a fringe
+bracelet and a ring. The choker, bracelet and fringe bracelet are peyote; the earrings are brick.
+Every size for those is **تقدير** until a flat photo exists.

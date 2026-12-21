@@ -4,6 +4,8 @@ import { parseProjectText } from '../core/io/parse';
 import braceletFile from './bracelet-pattern.json';
 import earringFile from './earring-leaf.json';
 import chokerFile from './choker-medallion.json';
+import chevronFile from './banan-earring-chevron.json';
+import wideBraceletFile from './banan-bracelet-wide.json';
 
 /**
  * The catalogue the app opens with: a finished piece (coloured) and the same size as an empty
@@ -41,6 +43,22 @@ export const PRODUCTS: Product[] = [
     kindAr: 'حلق',
     stitchAr: 'غرزة طوب (brick)',
     document: load(earringFile),
+  },
+  {
+    id: 'banan-earring-chevron',
+    nameAr: 'حلق شيفرون',
+    nameEn: 'Chevron earring',
+    kindAr: 'حلق',
+    stitchAr: 'غرزة طوب (brick)',
+    document: load(chevronFile),
+  },
+  {
+    id: 'banan-bracelet-wide',
+    nameAr: 'إسورة عريضة',
+    nameEn: 'Wide bracelet',
+    kindAr: 'إسورة',
+    stitchAr: 'peyote',
+    document: load(wideBraceletFile),
   },
   {
     id: 'banan-choker-medallion',
