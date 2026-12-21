@@ -37,6 +37,8 @@ export class PatternRenderer {
   private width = 0;
   private height = 0;
   private dpr = 1;
+  /** One shaded bead per colour and device size: shading a bead is expensive, stamping it is not. */
+  private readonly beads = new Map<string, HTMLCanvasElement>();
 
   constructor(
     private readonly gridCanvas: HTMLCanvasElement,
@@ -87,6 +89,61 @@ export class PatternRenderer {
     return { width: this.width, height: this.height };
   }
 
+  /**
+   * A bead as a small shaded sphere, drawn once per colour and stamped afterwards.
+   *
+   * The chart used to paint flat discs. A bead has volume, and the maker reads a chart faster when
+   * each knot looks like the thing in their hand: light from the top-left, a soft rim, a shadowed
+   * lower-right edge. Building the gradient per bead per frame would cost a real amount of time on
+   * a phone, so it is built once into an offscreen canvas at device resolution and blitted.
+   */
+  private beadSprite(hex: string, cssSize: number): HTMLCanvasElement {
+    const px = Math.max(6, Math.round(cssSize * this.dpr));
+    const key = `${hex}|${px}`;
+    const cached = this.beads.get(key);
+    if (cached) return cached;
+    const sprite = document.createElement('canvas');
+    sprite.width = px;
+    sprite.height = px;
+    const ctx = sprite.getContext('2d');
+    if (!ctx) return sprite;
+    const r = px / 2;
+    const base = parseInt(hex.replace('#', ''), 16);
+    const channel = (shift: number): number => (base >> shift) & 255;
+    const toward = (value: number, target: number, amount: number): number =>
+      Math.round(value + (target - value) * amount);
+    const mix = (target: number, amount: number): string =>
+      `rgb(${toward(channel(16), target, amount)}, ${toward(channel(8), target, amount)}, ${toward(channel(0), target, amount)})`;
+    const radius = r * 0.96;
+    const gradient = ctx.createRadialGradient(
+      r - radius * 0.34,
+      r - radius * 0.38,
+      radius * 0.08,
+      r,
+      r,
+      radius,
+    );
+    gradient.addColorStop(0, mix(255, 0.42));
+    gradient.addColorStop(0.45, hex);
+    gradient.addColorStop(1, mix(0, 0.22));
+    ctx.beginPath();
+    ctx.arc(r, r, radius, 0, Math.PI * 2);
+    ctx.fillStyle = gradient;
+    ctx.fill();
+    ctx.lineWidth = Math.max(1, px * 0.035);
+    ctx.strokeStyle = 'rgba(46, 42, 38, 0.2)';
+    ctx.stroke();
+    // A small specular dot: without it a dark shade reads as a hole rather than a bead.
+    if (px >= 14) {
+      ctx.beginPath();
+      ctx.arc(r - radius * 0.36, r - radius * 0.4, radius * 0.17, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+      ctx.fill();
+    }
+    this.beads.set(key, sprite);
+    return sprite;
+  }
+
   draw(overlayState?: OverlayState): void {
     const ctx = this.grid;
     // Clear the whole backing store in device pixels, not the CSS box: if the element grew or the
@@ -119,19 +176,8 @@ export class PatternRenderer {
           if (!entry) continue;
           const cx = offsetX + col * scale + scale / 2;
           const cy = offsetY + row * scale + scale / 2;
-          ctx.beginPath();
-          ctx.arc(cx, cy, scale * 0.44, 0, Math.PI * 2);
-          ctx.fillStyle = entry.hex;
-          ctx.fill();
-          ctx.lineWidth = Math.max(1, scale * 0.06);
-          ctx.strokeStyle = 'rgba(46, 42, 38, 0.18)';
-          ctx.stroke();
-          if (scale >= 10) {
-            ctx.beginPath();
-            ctx.arc(cx - scale * 0.12, cy - scale * 0.12, scale * 0.16, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-            ctx.fill();
-          }
+          const size = scale * 0.92;
+          ctx.drawImage(this.beadSprite(entry.hex, size), cx - size / 2, cy - size / 2, size, size);
         }
       }
       if (overlayState) this.drawOverlay(overlayState, range);
@@ -154,12 +200,14 @@ export class PatternRenderer {
           if (scale >= 8) {
             const cx = x + scale / 2;
             const cy = y + scale / 2;
-            ctx.beginPath();
-            ctx.arc(cx, cy, scale * 0.46, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.lineWidth = Math.max(1, scale * 0.05);
-            ctx.strokeStyle = 'rgba(46, 42, 38, 0.16)';
-            ctx.stroke();
+            const size = scale * 0.96;
+            ctx.drawImage(
+              this.beadSprite(entry.hex, size),
+              cx - size / 2,
+              cy - size / 2,
+              size,
+              size,
+            );
           } else if (separators) {
             ctx.fillRect(x + 0.5, y + 0.5, scale - 1, scale - 1);
           } else {

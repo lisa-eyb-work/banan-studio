@@ -440,7 +440,13 @@
     box-shadow: var(--shadow-panel);
     z-index: 10;
     transform: translateY(calc(100% + 100px));
-    transition: transform 180ms ease;
+    /* Closed has to mean gone, not just moved: the sheet is anchored above the toolrail, so a
+       fixed 100px offset left a rounded sliver of it under the bar that also swallowed taps. */
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform 180ms ease,
+      visibility 0s linear 180ms;
     /* The sheet is a rounded card: clip its children to that card. Without this, a child that
        paints to its own rounded edge (the active tab) can leave a white sliver outside the
        sheet's corner on a phone. */
@@ -450,6 +456,11 @@
 
   .sidebar--open {
     transform: translateY(0);
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      transform 180ms ease,
+      visibility 0s;
   }
 
   .tool.tool--sheet {

@@ -199,3 +199,18 @@ commit.
   («الجهاز ده بطيء في المجسّم…»), with nothing lost in the pattern. The scene's loop is capped at 45
   fps by design, so a healthy device reports about 45 and only a genuinely slow one falls through the
   gate. A frame-rate number is only reported with the device, browser and viewport it was measured on.
+
+- **D-39** (2026-12-21, build) — A knot on the editor canvas is a shaded bead, not a flat disc, and a
+  closed sheet is hidden rather than merely moved. Two phone reports drove this. The first: beads read
+  flat. The history is on record and it is not a regression — the canvas has never drawn a sphere. The
+  first renderer (commit `3c78b4a`) painted square cells; the flat disc arrived with the knots switch
+  (`239bfa9`); the only spheres in the app are in the 3D preview. So the bead was redrawn as a small
+  sphere: a radial gradient with light from the top-left, a soft rim and a specular dot, built once per
+  colour and device size into an offscreen canvas and then blitted per bead (`beadSprite`). Building the
+  gradient per bead per frame would cost real time on a phone; a blit does not — a 60-move drag on a
+  393 px canvas holds 16.7 ms frames (max 18.2 ms) in headless Chrome. The second report: a rounded
+  sliver under the toolrail and the size chip appearing to sit on the bar. Both came from one cause. The
+  phone sheet is anchored 111 px above the viewport bottom and was pushed down by `100% + 100px`, which
+  left about 11 px of the closed sheet inside the viewport, painting a rounded edge under the bar and
+  taking taps in that band. Closed now also means `visibility: hidden` and `pointer-events: none`, with
+  the visibility step delayed by the slide, so the animation is unchanged and nothing is left behind.
