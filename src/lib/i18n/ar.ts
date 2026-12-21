@@ -100,6 +100,13 @@ export const ar = {
   'cost.estimate': 'لو حسبناها بالحبة: {amount} (تقديري)',
   'cost.perPackLine': '{packs} باكيت',
   'cost.beadCount': '{count} حبة',
+  'file.export': 'تصدير',
+  'file.import': 'استيراد',
+  'file.autosave': 'حفظ تلقائي',
+  'file.saving': 'جارٍ الحفظ…',
+  'file.saved': 'محفوظ',
+  'file.saveFailed': 'الحفظ متعذّر',
+  'file.importFailed': 'الملف غير صالح',
   'cost.perBeadLine': '{count} حبة',
   'text.workerError': 'محرّك النص وقع في مشكلة. جرّب تاني أو غيّر الخط.',
 } as const;

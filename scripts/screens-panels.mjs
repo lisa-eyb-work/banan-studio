@@ -39,6 +39,7 @@ const browser = await puppeteer.launch({
   args: ['--no-sandbox'],
 });
 const page = await browser.newPage();
+await page.setBypassServiceWorker(true);
 await page.setViewport({ width: 1280, height: 900 });
 await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'networkidle0' });
 await new Promise((r) => setTimeout(r, 700));
@@ -59,6 +60,7 @@ await new Promise((r) => setTimeout(r, 600));
 await page.screenshot({ path: '/downloads/banan-bead.png' });
 // Mobile: palette and cost as bottom sheets
 const phone = await browser.newPage();
+await phone.setBypassServiceWorker(true);
 await phone.setViewport({
   width: 390,
   height: 844,

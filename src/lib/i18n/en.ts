@@ -100,6 +100,13 @@ export const en: Record<MessageKey, string> = {
   'cost.estimate': 'Bead by bead: {amount} (estimate)',
   'cost.perPackLine': '{packs} packs',
   'cost.beadCount': '{count} beads',
+  'file.export': 'Export',
+  'file.import': 'Import',
+  'file.autosave': 'Autosave on',
+  'file.saving': 'Saving…',
+  'file.saved': 'Saved',
+  'file.saveFailed': 'Could not save',
+  'file.importFailed': 'That file is not valid',
   'cost.perBeadLine': '{count} beads',
   'text.workerError': 'The text engine hit a problem. Try again or change the font.',
 };

@@ -3,6 +3,8 @@ import { useEffect, useRef } from 'react';
 import { EditorCanvas } from '../features/editor/EditorCanvas';
 import { TextDialog } from '../features/text/TextDialog';
 import { BeadDialog } from '../features/palette/BeadDialog';
+import { ProjectBar } from '../features/project/ProjectBar';
+import { loadCurrentProject, startAutosave } from '../core/persistence/storage';
 import { PalettePanel } from '../features/palette/PalettePanel';
 import { CostPanel } from '../features/cost/CostPanel';
 import { documentStore } from './document';
@@ -38,6 +40,21 @@ export function App(): ReactElement {
   const status = useUi((state) => state.status);
   const doc = documentStore.doc;
   const canvasHost = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadCurrentProject().then((loaded) => {
+      if (!cancelled && loaded) documentStore.replaceDocument(loaded.doc);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(
+    () => startAutosave(documentStore.subscribe, documentStore.getDoc, { onError: () => {} }),
+    [],
+  );
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -89,6 +106,7 @@ export function App(): ReactElement {
           </div>
         </div>
         <div className="topbar__actions">
+          <ProjectBar />
           <button
             type="button"
             className="icon-button"

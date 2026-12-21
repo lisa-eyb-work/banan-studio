@@ -58,6 +58,7 @@ const shots = [
 try {
   for (const shot of shots) {
     const page = await browser.newPage();
+    await page.setBypassServiceWorker(true);
     await page.setViewport({
       width: shot.width,
       height: shot.height,
