@@ -52,6 +52,50 @@ export interface KnotSummary {
   rowsWithGaps: number;
 }
 
+export interface ColourShare {
+  /** Palette index. */
+  index: number;
+  /** Knots tied in this colour. */
+  count: number;
+  /** Whole-percent share of the tied knots; the column always sums to 100. */
+  percent: number;
+}
+
+/**
+ * How the tied knots split across the palette. Counts are exact; the percentages are whole
+ * numbers and are handed the rounding remainder largest-first, so a printed column never sums to
+ * 99% or 101%.
+ */
+export function colourShares(doc: PatternDocument): ColourShare[] {
+  const counts = new Map<number, number>();
+  let tied = 0;
+  for (let index = 0; index < doc.cells.length; index += 1) {
+    const value = doc.cells[index];
+    if (value === EMPTY) continue;
+    counts.set(value, (counts.get(value) ?? 0) + 1);
+    tied += 1;
+  }
+  if (tied === 0) return [];
+  const shares: ColourShare[] = [];
+  let assigned = 0;
+  for (let index = 0; index < doc.palette.length; index += 1) {
+    const count = counts.get(index) ?? 0;
+    if (count === 0) continue;
+    const percent = Math.floor((count * 100) / tied);
+    assigned += percent;
+    shares.push({ index, count, percent });
+  }
+  let remainder = 100 - assigned;
+  const byFraction = [...shares].sort(
+    (a, b) => ((b.count * 100) % tied) - ((a.count * 100) % tied) || a.index - b.index,
+  );
+  for (let step = 0; remainder > 0; step += 1) {
+    byFraction[step % byFraction.length].percent += 1;
+    remainder -= 1;
+  }
+  return shares.sort((a, b) => a.index - b.index);
+}
+
 export function summariseKnots(doc: PatternDocument): KnotSummary {
   const used = new Set<number>();
   let tied = 0;

@@ -6,6 +6,7 @@ import {
   knotPosition,
   knotRowDirection,
   summariseKnots,
+  colourShares,
 } from '../../src/core/model/knots';
 import { knots } from '../../src/core/geometry/knots';
 import { stitchFor } from '../../src/core/geometry/registry';
@@ -103,5 +104,58 @@ describe('knot bracelet rules', () => {
     const doc = parseProjectText(serialiseProjectText(braceletDoc()));
     expect(doc.stitch).toBe('knots');
     expect(doc.width).toBe(4);
+  });
+});
+
+describe('colour counts and shares', () => {
+  it('counts every knot of the demo once and sums to width × height', () => {
+    const doc = parseProjectText(JSON.stringify(bracelet));
+    const summary = summariseKnots(doc);
+    const shares = colourShares(doc);
+    const total = shares.reduce((sum, share) => sum + share.count, 0);
+    expect(summary.knots).toBe(17 * 87);
+    expect(summary.tied).toBe(17 * 87);
+    expect(total).toBe(summary.knots);
+    expect(summary.knots - summary.tied).toBe(0);
+    expect(shares.map((share) => share.count)).toEqual([474, 669, 336]);
+  });
+
+  it('prints percentages that always sum to 100', () => {
+    const doc = parseProjectText(JSON.stringify(bracelet));
+    const shares = colourShares(doc);
+    expect(shares.reduce((sum, share) => sum + share.percent, 0)).toBe(100);
+    expect(shares.map((share) => share.percent)).toEqual([32, 45, 23]);
+  });
+
+  it('keeps the counts and the percentages consistent for any pattern', () => {
+    for (const [width, height, colours] of [
+      [1, 1, 1],
+      [3, 3, 2],
+      [7, 5, 3],
+      [17, 9, 4],
+      [2, 40, 3],
+    ] as const) {
+      const doc = createDocument({ name: 'x', width, height, stitch: 'knots' });
+      doc.palette = Array.from({ length: colours }, (_, index) =>
+        createPaletteEntry(
+          { code: `${index}`, name: `c${index}`, hex: '#000000', beadTypeId: null },
+          index,
+        ),
+      );
+      let seed = width * 31 + height * 7 + colours;
+      for (let index = 0; index < doc.cells.length; index += 1) {
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+        doc.cells[index] = seed % 11 === 0 ? -1 : seed % colours;
+      }
+      const summary = summariseKnots(doc);
+      const shares = colourShares(doc);
+      const counted = shares.reduce((sum, share) => sum + share.count, 0);
+      expect(counted).toBe(summary.tied);
+      expect(counted + (summary.knots - summary.tied)).toBe(summary.knots);
+      if (shares.length > 0) {
+        expect(shares.reduce((sum, share) => sum + share.percent, 0)).toBe(100);
+        for (const share of shares) expect(share.count).toBeGreaterThan(0);
+      }
+    }
   });
 });
