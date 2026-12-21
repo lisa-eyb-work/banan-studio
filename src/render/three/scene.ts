@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { PatternDocument } from '../../core/model/document';
 import { bandGeometry, type BandGeometry } from './band';
+import { bodyOf, type PieceBody } from './piece';
 
 /**
  * The 3D preview: one instanced knot mesh for the whole band, coloured from the palette, on a
@@ -46,7 +47,8 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   const knotMaterial = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.05 });
   let knots: THREE.InstancedMesh | null = null;
 
-  let geometry: BandGeometry = bandGeometry(doc);
+  const piece: PieceBody = bodyOf(doc);
+  let geometry: BandGeometry = bandGeometry(doc, doc.beadMm, piece.around);
   const matrix = new THREE.Matrix4();
   const quaternion = new THREE.Quaternion();
   const scale = new THREE.Vector3();
@@ -57,7 +59,7 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   let triangles = 0;
 
   const rebuild = (): void => {
-    geometry = bandGeometry(doc);
+    geometry = bandGeometry(doc, doc.beadMm, piece.around);
     if (body) {
       group.remove(body);
       body.geometry.dispose();
@@ -80,6 +82,7 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     body = new THREE.Mesh(bodyGeometry, bodyMaterial);
     body.rotation.x = Math.PI / 2;
     group.add(body);
+
 
     const count = geometry.placements.length;
     knots = new THREE.InstancedMesh(knotGeometry, knotMaterial, Math.max(1, count));

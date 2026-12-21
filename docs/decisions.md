@@ -164,3 +164,13 @@ commit.
   the overflow was clipped out of reach. `.modal` is now a flex overlay that scrolls
   (`align-items: flex-start` + `margin: auto` on the card, `overflow-y: auto`,
   `overscroll-behavior: contain`), which centres a short card and scrolls a tall one from the top.
+
+- **D-35** (2026-12-21, Ahmed) — The 3D model takes the piece's shape from the piece. Which dimension
+  runs around the body is a property of the piece, not a constant: a bracelet wraps its rows (142
+  rows × 1.2 mm = 170.4 mm round the wrist), a choker wraps its beads across (170 × 2 mm = 340 mm
+  round the neck) and its 11 rows are the band's width. `src/render/three/piece.ts` names the kind
+  from the piece's own name (سوار/إسورة, تشوكر, عقد, خاتم, حلق), gives the body's real girth (wrist
+  170 mm, neck 360 mm, finger 58 mm, none for an earring), and `bandGeometry` takes the around-axis
+  as an argument. `tests/unit/piece.test.ts` fails the build if the bracelet and the choker ever come
+  out at the same size. The reference body mesh itself (a limb at that girth) is the next step: the
+  first attempt did not appear in the render, so it was pulled rather than shipped unseen.

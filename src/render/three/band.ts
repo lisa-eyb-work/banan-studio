@@ -35,10 +35,16 @@ export interface BandGeometry {
 
 export const DEFAULT_KNOT_MM = 2;
 
-export function bandGeometry(doc: PatternDocument, knotMm = DEFAULT_KNOT_MM): BandGeometry {
+export function bandGeometry(
+  doc: PatternDocument,
+  knotMm = DEFAULT_KNOT_MM,
+  around: 'rows' | 'across' = 'rows',
+): BandGeometry {
   const rows = Math.max(1, doc.height);
   const across = Math.max(1, doc.width);
-  const radius = (rows * knotMm) / (2 * Math.PI);
+  // Which dimension runs around the body belongs to the piece (see piece.ts), not to the geometry:
+  // a bracelet wraps its rows, a choker wraps its beads across.
+  const radius = ((around === 'rows' ? rows : across) * knotMm) / (2 * Math.PI);
   const placements: BandPlacement[] = [];
   let gaps = 0;
   for (let row = 0; row < doc.height; row += 1) {
@@ -48,18 +54,21 @@ export function bandGeometry(doc: PatternDocument, knotMm = DEFAULT_KNOT_MM): Ba
         gaps += 1;
         continue;
       }
+      const along = around === 'rows' ? row / rows : col / across;
+      const side = around === 'rows' ? col : row;
+      const sides = around === 'rows' ? across : rows;
       placements.push({
         row,
         col,
-        angle: (row / rows) * Math.PI * 2,
-        y: (col - (across - 1) / 2) * knotMm,
+        angle: along * Math.PI * 2,
+        y: (side - (sides - 1) / 2) * knotMm,
         colour,
       });
     }
   }
   return {
     radius,
-    width: across * knotMm,
+    width: (around === 'rows' ? across : rows) * knotMm,
     knotMm,
     rows,
     across,
