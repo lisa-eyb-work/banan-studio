@@ -172,19 +172,23 @@ export function paintBracelet(
   }
 
   if (options.rims !== false) {
+    // The band's own edges decide the rim: an ellipse wider than the band reads as a loose line.
+    const halfWidth = Math.max(
+      ...layout.columns.map((column) => Math.abs(column.x - layout.centreX) + column.width / 2),
+    );
+    const rimRy = Math.max(3, halfWidth * 0.14);
     for (const y of [layout.top, layout.bottom]) {
+      // A filled edge, not two loose arcs: the band's rim reads as one rolled ellipse.
+      const edge = ctx.createLinearGradient(0, y - rimRy, 0, y + rimRy);
+      edge.addColorStop(0, 'rgba(46, 42, 38, 0.22)');
+      edge.addColorStop(0.5, 'rgba(46, 42, 38, 0.10)');
+      edge.addColorStop(1, 'rgba(46, 42, 38, 0.02)');
       ctx.beginPath();
-      ctx.ellipse(
-        layout.centreX,
-        y,
-        layout.radius,
-        Math.max(4, layout.radius * 0.07),
-        0,
-        0,
-        Math.PI * 2,
-      );
-      ctx.strokeStyle = 'rgba(46, 42, 38, 0.22)';
-      ctx.lineWidth = 2;
+      ctx.ellipse(layout.centreX, y, halfWidth, rimRy, 0, 0, Math.PI * 2);
+      ctx.fillStyle = edge;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(46, 42, 38, 0.28)';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
     }
   }
