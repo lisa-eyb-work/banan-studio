@@ -212,15 +212,37 @@ export class PatternRenderer {
       ctx.strokeStyle = this.theme.grid;
       ctx.lineWidth = 1;
       ctx.beginPath();
-      for (let col = range.firstCol; col <= range.lastCol + 1; col += 1) {
-        const x = Math.round(offsetX + col * scale) + 0.5;
-        ctx.moveTo(x, offsetY);
-        ctx.lineTo(x, offsetY + pieceHeight);
-      }
-      for (let row = range.firstRow; row <= range.lastRow + 1; row += 1) {
-        const y = Math.round(offsetY + row * scale) + 0.5;
-        ctx.moveTo(offsetX, y);
-        ctx.lineTo(offsetX + pieceWidth, y);
+      if (isStaggered(doc.stitch)) {
+        // A staggered piece has no straight vertical columns: each row is half a bead to the side
+        // of the one above it. The guides follow the beads row by row, so no line cuts through a
+        // bead and the maker still sees how many beads each row holds.
+        const half = scale / 2;
+        const sheetWidth = doc.width * scale + half;
+        for (let row = range.firstRow; row <= range.lastRow; row += 1) {
+          const shift = (doc.rowOffsets[row] ?? row % 2) * half;
+          const y = offsetY + row * scale;
+          for (let col = range.firstCol; col <= range.lastCol + 1; col += 1) {
+            const x = Math.round(offsetX + col * scale + shift) + 0.5;
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, y + scale);
+          }
+        }
+        for (let row = range.firstRow; row <= range.lastRow + 1; row += 1) {
+          const y = Math.round(offsetY + row * scale) + 0.5;
+          ctx.moveTo(offsetX, y);
+          ctx.lineTo(offsetX + sheetWidth, y);
+        }
+      } else {
+        for (let col = range.firstCol; col <= range.lastCol + 1; col += 1) {
+          const x = Math.round(offsetX + col * scale) + 0.5;
+          ctx.moveTo(x, offsetY);
+          ctx.lineTo(x, offsetY + pieceHeight);
+        }
+        for (let row = range.firstRow; row <= range.lastRow + 1; row += 1) {
+          const y = Math.round(offsetY + row * scale) + 0.5;
+          ctx.moveTo(offsetX, y);
+          ctx.lineTo(offsetX + pieceWidth, y);
+        }
       }
       ctx.stroke();
     }

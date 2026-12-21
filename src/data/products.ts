@@ -3,6 +3,7 @@ import { createDocument, type PatternDocument } from '../core/model/document';
 import { parseProjectText } from '../core/io/parse';
 import braceletFile from './bracelet-pattern.json';
 import earringFile from './earring-leaf.json';
+import chokerFile from './choker-medallion.json';
 
 /**
  * The catalogue the app opens with: a finished piece (coloured) and the same size as an empty
@@ -40,6 +41,14 @@ export const PRODUCTS: Product[] = [
     kindAr: 'حلق',
     stitchAr: 'غرزة طوب (brick)',
     document: load(earringFile),
+  },
+  {
+    id: 'banan-choker-medallion',
+    nameAr: 'تشوكر عنابي',
+    nameEn: 'Burgundy choker',
+    kindAr: 'تشوكر',
+    stitchAr: 'peyote',
+    document: load(chokerFile),
   },
 ];
 

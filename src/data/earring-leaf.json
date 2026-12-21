@@ -10,9 +10,9 @@
     "createdAt": "2026-12-21T00:00:00.000Z",
     "updatedAt": "2026-12-21T00:00:00.000Z",
     "stitch": "brick",
-    "width": 2,
-    "height": 11,
-    "beadMm": 4,
+    "width": 3,
+    "height": 6,
+    "beadMm": 6,
     "startSide": "right",
     "firstRowAt": "bottom",
     "currency": "EGP",
@@ -23,8 +23,8 @@
   "beadTypes": [
     {
       "id": "earring-bt1",
-      "label": "خرز لؤلؤي ٤ مم",
-      "sizeMm": 4,
+      "label": "خرز لؤلؤي ٦ مم",
+      "sizeMm": 6,
       "priceBasis": "per_pack",
       "unitPriceMinor": 6000,
       "packSize": 100,
@@ -52,58 +52,111 @@
     "rows": [
       {
         "offset": 0,
-        "count": 1,
-        "runs": [[1, 1]]
+        "count": 3,
+        "runs": [
+          [
+            65535,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            65535,
+            1
+          ]
+        ]
       },
       {
         "offset": 1,
-        "count": 2,
-        "runs": [[0, 2]]
+        "count": 3,
+        "runs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ]
       },
       {
         "offset": 0,
-        "count": 1,
-        "runs": [[1, 1]]
+        "count": 3,
+        "runs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ]
       },
       {
         "offset": 1,
-        "count": 2,
-        "runs": [[0, 2]]
+        "count": 3,
+        "runs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ]
       },
       {
         "offset": 0,
-        "count": 1,
-        "runs": [[1, 1]]
+        "count": 3,
+        "runs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ]
       },
       {
         "offset": 1,
-        "count": 2,
-        "runs": [[0, 2]]
-      },
-      {
-        "offset": 0,
-        "count": 1,
-        "runs": [[1, 1]]
-      },
-      {
-        "offset": 1,
-        "count": 2,
-        "runs": [[0, 2]]
-      },
-      {
-        "offset": 0,
-        "count": 1,
-        "runs": [[1, 1]]
-      },
-      {
-        "offset": 1,
-        "count": 2,
-        "runs": [[0, 2]]
-      },
-      {
-        "offset": 0,
-        "count": 1,
-        "runs": [[1, 1]]
+        "count": 3,
+        "runs": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ]
       }
     ]
   }

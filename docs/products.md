@@ -5,10 +5,10 @@ Every product is a real project file opened through the same import path a user'
 empty. Sizes are **counted** where the reference allowed counting and marked **تقدير** (estimate)
 where the piece was only seen worn at an angle.
 
-| المنتج    | النوع    | الغرزة           | المقاس                                  | عدد الخرز | الباليت                                | الحالة |
-| --------- | -------- | ---------------- | --------------------------------------- | --------- | -------------------------------------- | ------ |
-| سوار بنان | سوار عُقد | عُقد (نول مغربي)  | ١٧ × ٨٧                                 | ١٬٤٧٩     | كريمي ٤٧٤ · سالمون ٦٦٩ · أزرق ملكي ٣٣٦ | معدود  |
-| حلق ورقة  | حلق      | غرزة طوب (brick) | ١١ صف في النموذج، ٢ عرض (٣ أعمدة ظاهرة) | ١٦        | كريمي لؤلؤي ١٠ · أخضر مريمي ٦          | معدود  |
+| المنتج    | النوع    | الغرزة           | المقاس         | عدد الخرز | الباليت                                | الحالة |
+| --------- | -------- | ---------------- | -------------- | --------- | -------------------------------------- | ------ |
+| سوار بنان | سوار عُقد | عُقد (نول مغربي)  | ١٧ × ٨٧        | ١٬٤٧٩     | كريمي ٤٧٤ · سالمون ٦٦٩ · أزرق ملكي ٣٣٦ | معدود  |
+| حلق ورقة  | حلق      | غرزة طوب (brick) | ٣ عرض × ٦ لتحت | ١٦        | كريمي لؤلؤي ١٠ · أخضر مريمي ٦          | معدود  |
 
 ## حلق ورقة — how the numbers were reached
 
@@ -18,12 +18,16 @@ the cream pairs, which is what makes it brick stitch and not peyote. The diagram
 beads «1.5mm silver seed beads»; they sit between the large beads and are structure, not pattern
 colour, so they are not in the palette.
 
-The model uses 2 columns × 11 rows because that is the honest shape of a staggered lattice: a row
-of two beads, then a single bead centred over the pair, and so on. The piece reads as three columns
-on the table.
+The model is 3 across × 6 down — the piece's own shape, as Ahmed asked: the widest row has three
+beads and the piece is six rows deep. The first row holds the single green bead that the hanger
+passes through; rows two to six hold cream–green–cream. The brick offset is drawn on top of that
+grid (odd rows half a bead to the right); it never changes the grid's dimensions. The silver 1.5 mm
+seed beads sit between the large beads and are structure, not pattern colour, so they are not in the
+palette.
 
-**تقدير**: the large beads are 4 mm (low confidence — the video has no scale). The bead size only
-affects the cost and the finished dimensions, never the pattern.
+Bead size: **6 mm** for both the pearls and the green faceted beads — the video's own diagram says
+so («6mm light green faceted beads», «6mm white pearl»). Earlier this file said 4 mm as an estimate;
+that estimate is corrected here.
 
 ## Pieces still to build
 

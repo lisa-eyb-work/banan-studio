@@ -123,3 +123,10 @@ commit.
   holds a row up — peyote threads through the two beads above, brick hangs from the V between two
   beads below, and a brick bead with no support is a reported issue. The canvas draws them
   staggered; drawing a brick chart on the square grid would show a chart the hands cannot follow.
+- **D-29** (2026-12-21, Ahmed) — The design screen must open at the real size of the piece: as many
+  beads across as its widest row, and as many rows down as the piece has. The half-bead shift of a
+  staggered stitch is a detail of the drawing, never a dimension of the grid: nothing is rotated or
+  reshaped to make the lattice fit. A guard test (`tests/unit/products.test.ts`) fails the build if
+  a catalogue product's declared size stops matching the piece's own shape. The grid guides follow
+  the same rule: on a staggered piece each row's guides shift with its beads, so no guide line cuts
+  through a bead, and the maker still counts the beads across in every row.
