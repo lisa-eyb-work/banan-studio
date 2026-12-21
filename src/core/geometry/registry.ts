@@ -2,35 +2,16 @@ import type { PatternDocument, StitchId } from '../model/document';
 import type { StitchGeometry, StitchIssue } from './stitch';
 import { loom } from './loom';
 import { knots } from './knots';
+import { brick, peyote } from './staggered';
 
 /**
- * Peyote and brick are seams, not features, in this build.
- *
- * The row rules from PRD v1.1 §13.3-§13.5 are recorded here so the data model and the word
- * chart can be written against them, but no geometry is implemented: staggered lattices,
- * turn beads and brick support checks land in Phase 4 behind this same interface, and
- * adding them must not change any caller.
+ * Four stitches, one interface. Peyote and brick stagger their rows by half a bead; the loom and
+ * knots do not. Callers only ever see `StitchGeometry`, so adding a stitch never changes them.
  */
-function pending(id: 'peyote' | 'brick', labelKey: StitchGeometry['labelKey']): StitchGeometry {
-  const notYet = (): never => {
-    throw new Error(`stitch "${id}" is not implemented in this build`);
-  };
-  return {
-    id,
-    labelKey,
-    available: false,
-    cellOrigin: notYet,
-    rowOffset: notYet,
-    rowBeadCount: notYet,
-    neighbours: notYet,
-    validate: notYet,
-  };
-}
-
 export const stitchRegistry: Record<StitchId, StitchGeometry> = {
   loom,
-  peyote: pending('peyote', 'stitch.peyote'),
-  brick: pending('brick', 'stitch.brick'),
+  peyote,
+  brick,
   knots,
 };
 

@@ -2,6 +2,7 @@ import { EMPTY } from '../core/model/cells';
 import { createDocument, type PatternDocument } from '../core/model/document';
 import { parseProjectText } from '../core/io/parse';
 import braceletFile from './bracelet-pattern.json';
+import earringFile from './earring-leaf.json';
 
 /**
  * The catalogue the app opens with: a finished piece (coloured) and the same size as an empty
@@ -31,6 +32,14 @@ export const PRODUCTS: Product[] = [
     kindAr: 'سوار عُقد',
     stitchAr: 'عُقد (نول مغربي)',
     document: load(braceletFile),
+  },
+  {
+    id: 'banan-earring-leaf',
+    nameAr: 'حلق ورقة',
+    nameEn: 'Leaf earring',
+    kindAr: 'حلق',
+    stitchAr: 'غرزة طوب (brick)',
+    document: load(earringFile),
   },
 ];
 

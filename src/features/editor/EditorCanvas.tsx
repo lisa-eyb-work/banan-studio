@@ -48,6 +48,9 @@ export function EditorCanvas(): ReactElement {
   } | null>(null);
   /** Once the user zooms or pans, a resize must not yank the view back. */
   const viewAdjustedRef = useRef(false);
+  /** The document the view was fitted to; a new project always starts fitted. */
+  const fittedDocRef = useRef(documentStore.doc);
+  const refitRef = useRef<(() => void) | null>(null);
   const version = useDocumentVersion();
   const tool = useUi((state) => state.tool);
   const activeColor = useUi((state) => state.activeColor);
@@ -99,6 +102,14 @@ export function EditorCanvas(): ReactElement {
       lastSize = { width: rect.width, height: rect.height };
       repaint();
     };
+    refitRef.current = (): void => {
+      const rect = host.getBoundingClientRect();
+      const doc = documentStore.doc;
+      viewportRef.current = fitViewport(doc.width, doc.height, rect.width, rect.height, 20);
+      setViewport(viewportRef.current);
+      viewAdjustedRef.current = false;
+      repaint();
+    };
     applySize();
     const observer = new ResizeObserver(applySize);
     observer.observe(host);
@@ -113,6 +124,13 @@ export function EditorCanvas(): ReactElement {
   }, [repaint]);
 
   useEffect(() => {
+    // Opening a product or importing a file replaces the document: the old zoom means nothing
+    // for a new size, so the view fits the piece the maker just opened.
+    if (fittedDocRef.current !== documentStore.doc) {
+      fittedDocRef.current = documentStore.doc;
+      refitRef.current?.();
+      return;
+    }
     repaint();
   }, [version, showGrid, repaint]);
 

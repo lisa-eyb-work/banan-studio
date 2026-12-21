@@ -111,3 +111,15 @@ commit.
   feature. Its own plan is written after the analysis, because it will be built on the real pieces
   that come out of it, not on guesses. The 3D phase keeps D-14's rule: the 2D preview stays the
   default and is never removed.
+
+- **D-27** (2026-12-21, Ahmed) — The pieces in the four reference videos are Ahmed's own work,
+  published from other accounts that added their own marks. That statement is the basis for putting
+  those pieces in the catalogue, and it is recorded here so anyone reading these files later can see
+  where the claim came from. A size that was counted on a frame is written as a number; a size that
+  was only estimated from a worn piece is written with «تقدير» next to it, in the product and in
+  `docs/products.md`. A flat photo would upgrade an estimate to a counted number.
+- **D-28** (2026-12-21, build) — Peyote and brick are real stitches now, not stubs: they share one
+  staggered lattice (a bead is two units, every odd row shifts one unit), and they differ in what
+  holds a row up — peyote threads through the two beads above, brick hangs from the V between two
+  beads below, and a brick bead with no support is a reported issue. The canvas draws them
+  staggered; drawing a brick chart on the square grid would show a chart the hands cannot follow.

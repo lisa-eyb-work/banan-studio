@@ -2,6 +2,7 @@ import type { PatternDocument } from '../core/model/document';
 import { EMPTY } from '../core/model/cells';
 import { craftOf } from '../core/model/document';
 import { needsOutline } from '../core/model/palette';
+import { isStaggered } from '../core/geometry/staggered';
 import { visibleRange, type Viewport } from './viewport';
 
 export interface RendererTheme {
@@ -98,7 +99,8 @@ export class PatternRenderer {
 
     // The piece itself, so the edge of the pattern reads as a sheet of paper.
     ctx.fillStyle = this.theme.canvas;
-    ctx.fillRect(offsetX, offsetY, doc.width * scale, doc.height * scale);
+    const sheetWidth = doc.width * scale + (isStaggered(doc.stitch) ? scale / 2 : 0);
+    ctx.fillRect(offsetX, offsetY, sheetWidth, doc.height * scale);
 
     const separators = scale >= 6;
     // Knots read as tied knots, not pixels: a disc per cell with a rim, drawn only when the
@@ -124,6 +126,39 @@ export class PatternRenderer {
             ctx.arc(cx - scale * 0.12, cy - scale * 0.12, scale * 0.16, 0, Math.PI * 2);
             ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
             ctx.fill();
+          }
+        }
+      }
+      if (overlayState) this.drawOverlay(overlayState, range);
+      return;
+    }
+    // Peyote and brick sit on a staggered lattice: every odd row is half a bead to the right.
+    // Drawing them on the square grid would show a chart the hands cannot follow.
+    if (isStaggered(doc.stitch)) {
+      const half = scale / 2;
+      for (let row = range.firstRow; row <= range.lastRow; row += 1) {
+        const shift = (doc.rowOffsets[row] ?? row % 2) * half;
+        const y = offsetY + row * scale;
+        for (let col = range.firstCol; col <= range.lastCol; col += 1) {
+          const value = doc.cells[row * doc.width + col];
+          if (value === EMPTY) continue;
+          const entry = doc.palette[value];
+          if (!entry) continue;
+          const x = offsetX + col * scale + shift;
+          ctx.fillStyle = entry.hex;
+          if (scale >= 8) {
+            const cx = x + scale / 2;
+            const cy = y + scale / 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, scale * 0.46, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = Math.max(1, scale * 0.05);
+            ctx.strokeStyle = 'rgba(46, 42, 38, 0.16)';
+            ctx.stroke();
+          } else if (separators) {
+            ctx.fillRect(x + 0.5, y + 0.5, scale - 1, scale - 1);
+          } else {
+            ctx.fillRect(x, y, scale + 0.5, scale + 0.5);
           }
         }
       }
