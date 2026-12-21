@@ -7,18 +7,18 @@ Ahmed approved all ten ideas on 2026-12-21 and fixed the order. The order builds
 capability: measurements first, then guidance, then content, then selling. Item 9 (learning mode)
 comes last because it is the only one that depends on finished content from items 5, 6 and 7.
 
-| # | Feature | Why it is in this position |
-| --- | --- | --- |
-| 1 | Thread calculator (بكرة/أمتار لكل لون + طول السوار) | Every later price, guide and listing needs thread length, so it is computed first. |
-| 2 | Wrist sizes S/M/L → knots and rows (مقاسات المعصم) | Turns the calculator's output into a real bracelet for a real wrist. |
-| 3 | Row-by-row guide with a progress marker (دليل تنفيذ بمؤشر تقدّم) | Uses the row counts from 2; the progress marker is the base the learning mode reuses. |
-| 4 | Arabic letter and symbol library in knots (مكتبة حروف ورموز عربية) | Content that the pattern library and the learning mode both consume. |
-| 5 | Pattern library + remix links (مكتبة أنماط + ريمكس) | Needs 4 to have letters to publish, and 3 to link a pattern to its guide. |
-| 6 | Photo to pattern (من صورة لباترون) | Feeds the library; needs the palette limits from 4 to stay readable. |
-| 7 | Thread alternatives, nearest 3 DMC codes (بدائل الخيط) | Needs the verified palette and the thread calculator to swap without breaking cost. |
-| 8 | Public product page + watermarked PDF + share link (صفحة عرض للبيع) | Only worth building once patterns and their costs are solid. |
-| 9 | Pricing and margin: thread cost + work time → price (تسعير وربح) | Needs 1 and 8: a price needs a cost and a place to show it. |
-| 10 | Learning mode: knot types + first five rows practice (وضع التعلّم) | Last: it teaches the material that items 3-5 produce. |
+| #   | Feature                                                             | Why it is in this position                                                            |
+| --- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| 1   | Thread calculator (بكرة/أمتار لكل لون + طول السوار)                 | Every later price, guide and listing needs thread length, so it is computed first.    |
+| 2   | Wrist sizes S/M/L → knots and rows (مقاسات المعصم)                  | Turns the calculator's output into a real bracelet for a real wrist.                  |
+| 3   | Row-by-row guide with a progress marker (دليل تنفيذ بمؤشر تقدّم)     | Uses the row counts from 2; the progress marker is the base the learning mode reuses. |
+| 4   | Arabic letter and symbol library in knots (مكتبة حروف ورموز عربية)  | Content that the pattern library and the learning mode both consume.                  |
+| 5   | Pattern library + remix links (مكتبة أنماط + ريمكس)                 | Needs 4 to have letters to publish, and 3 to link a pattern to its guide.             |
+| 6   | Photo to pattern (من صورة لباترون)                                  | Feeds the library; needs the palette limits from 4 to stay readable.                  |
+| 7   | Thread alternatives, nearest 3 DMC codes (بدائل الخيط)              | Needs the verified palette and the thread calculator to swap without breaking cost.   |
+| 8   | Public product page + watermarked PDF + share link (صفحة عرض للبيع) | Only worth building once patterns and their costs are solid.                          |
+| 9   | Pricing and margin: thread cost + work time → price (تسعير وربح)    | Needs 1 and 8: a price needs a cost and a place to show it.                           |
+| 10  | Learning mode: knot types + first five rows practice (وضع التعلّم)   | Last: it teaches the material that items 3-5 produce.                                 |
 
 The order Ahmed approved is `1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10`, where 1-3 are the thread
 calculator, wrist sizes and the guide with progress. That matches the table above; the table's

@@ -86,15 +86,15 @@ mapPattern(shape, pattern) => { beads: Placement[]; overflow: number; empty: num
 
 Shapes for v1 of this phase:
 
-| Shape | Model | Pattern wraps | Seam |
-| --- | --- | --- | --- |
-| Bracelet (band) | open cylinder, radius from knot size | rows around the circumference, knots across the band | under the wrist |
-| Full hoop earring | torus | rows around the tube | at the top, hidden by the hook |
-| Half hoop | half torus + two end caps | rows along the arc, both directions from the centre | both ends, capped |
-| Drop earring | teardrop / triangle / square plate | rows fill the plate face, outside-in | bottom tip |
-| Stud earring | disc | rows spiral from the centre out | centre back |
-| Ring | short cylinder | rows around, knots across | palm side |
-| Pendant / medallion | disc with a bail | rows fill the face | top, under the bail |
+| Shape               | Model                                | Pattern wraps                                        | Seam                           |
+| ------------------- | ------------------------------------ | ---------------------------------------------------- | ------------------------------ |
+| Bracelet (band)     | open cylinder, radius from knot size | rows around the circumference, knots across the band | under the wrist                |
+| Full hoop earring   | torus                                | rows around the tube                                 | at the top, hidden by the hook |
+| Half hoop           | half torus + two end caps            | rows along the arc, both directions from the centre  | both ends, capped              |
+| Drop earring        | teardrop / triangle / square plate   | rows fill the plate face, outside-in                 | bottom tip                     |
+| Stud earring        | disc                                 | rows spiral from the centre out                      | centre back                    |
+| Ring                | short cylinder                       | rows around, knots across                            | palm side                      |
+| Pendant / medallion | disc with a bail                     | rows fill the face                                   | top, under the bail            |
 
 ### When the pattern does not divide the shape
 
