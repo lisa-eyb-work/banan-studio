@@ -4,6 +4,15 @@ import { EMPTY } from '../../src/core/model/cells';
 import { isStaggered } from '../../src/core/geometry/staggered';
 
 /**
+ * A size only means something with the bead it is made of: the dimension that runs around the body
+ * has to multiply out to a real girth. These ranges are adult sizes in millimetres.
+ */
+const GIRTH = {
+  إسورة: { axis: 'height', min: 150, max: 200, what: 'محيط رسغ' },
+  تشوكر: { axis: 'width', min: 300, max: 400, what: 'محيط رقبة' },
+} as const;
+
+/**
  * A product's grid is the shape of the piece: as many cells across as the widest row of beads,
  * and as many rows down as the piece has. The stitch's stagger belongs to the drawing, never to
  * the dimensions - a brick or peyote document must never be stored transposed.
@@ -53,5 +62,24 @@ describe('catalogue products', () => {
       expect(doc.cells[row * doc.width + 2]).toBe(0);
     }
     expect(doc.beadMm).toBe(6);
+  });
+
+  for (const product of PRODUCTS) {
+    const rule = GIRTH[product.kindAr as keyof typeof GIRTH];
+    if (!rule) continue;
+    it(`${product.nameAr} closes around the body it is made for`, () => {
+      const doc = product.document;
+      const around = rule.axis === 'width' ? doc.width : doc.height;
+      const girth = around * doc.beadMm;
+      expect(girth).toBeGreaterThanOrEqual(rule.min);
+      expect(girth).toBeLessThanOrEqual(rule.max);
+    });
+  }
+
+  it('every product states the bead it is sized for', () => {
+    for (const product of PRODUCTS) {
+      expect(product.document.beadMm).toBeGreaterThan(0);
+      expect(product.document.beadMm).toBeLessThanOrEqual(12);
+    }
   });
 });

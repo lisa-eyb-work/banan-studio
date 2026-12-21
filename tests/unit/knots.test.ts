@@ -89,15 +89,15 @@ describe('knot bracelet rules', () => {
     expect(stitchFor(doc).available).toBe(true);
   });
 
-  it('opens the shipped bracelet demo as a 17 x 87 knots project', () => {
+  it('opens the shipped bracelet demo as a 17 x 142 knots project', () => {
     const doc = parseProjectText(JSON.stringify(bracelet));
     expect(doc.stitch).toBe('knots');
     expect(doc.width).toBe(17);
-    expect(doc.height).toBe(87);
+    expect(doc.height).toBe(142);
     const summary = summariseKnots(doc);
     expect(summary.threadsUsed).toBe(3);
     expect(summary.rowsWithGaps).toBe(0);
-    expect(summary.tied).toBe(17 * 87);
+    expect(summary.tied).toBe(17 * 142);
   });
 
   it('round-trips a knots project through the file format', () => {
@@ -113,18 +113,18 @@ describe('colour counts and shares', () => {
     const summary = summariseKnots(doc);
     const shares = colourShares(doc);
     const total = shares.reduce((sum, share) => sum + share.count, 0);
-    expect(summary.knots).toBe(17 * 87);
-    expect(summary.tied).toBe(17 * 87);
+    expect(summary.knots).toBe(17 * 142);
+    expect(summary.tied).toBe(17 * 142);
     expect(total).toBe(summary.knots);
     expect(summary.knots - summary.tied).toBe(0);
-    expect(shares.map((share) => share.count)).toEqual([474, 669, 336]);
+    expect(shares.map((share) => share.count)).toEqual([1560, 568, 286]);
   });
 
   it('prints percentages that always sum to 100', () => {
     const doc = parseProjectText(JSON.stringify(bracelet));
     const shares = colourShares(doc);
     expect(shares.reduce((sum, share) => sum + share.percent, 0)).toBe(100);
-    expect(shares.map((share) => share.percent)).toEqual([32, 45, 23]);
+    expect(shares.map((share) => share.percent)).toEqual([65, 23, 12]);
   });
 
   it('keeps the counts and the percentages consistent for any pattern', () => {

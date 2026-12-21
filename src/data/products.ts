@@ -6,6 +6,7 @@ import earringFile from './earring-leaf.json';
 import chokerFile from './choker-medallion.json';
 import chevronFile from './banan-earring-chevron.json';
 import wideBraceletFile from './banan-bracelet-wide.json';
+import necklaceFile from './banan-necklace-pendant.json';
 
 /**
  * The catalogue the app opens with: a finished piece (coloured) and the same size as an empty
@@ -59,6 +60,14 @@ export const PRODUCTS: Product[] = [
     kindAr: 'إسورة',
     stitchAr: 'peyote',
     document: load(wideBraceletFile),
+  },
+  {
+    id: 'banan-necklace-pendant',
+    nameAr: 'عقد بمعلّقة',
+    nameEn: 'Necklace with pendant',
+    kindAr: 'عقد',
+    stitchAr: 'peyote',
+    document: load(necklaceFile),
   },
   {
     id: 'banan-choker-medallion',
