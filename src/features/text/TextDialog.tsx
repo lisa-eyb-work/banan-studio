@@ -51,7 +51,7 @@ export function TextDialog(): React.ReactElement | null {
       threshold,
       fontUrl: assetUrl(font.file),
     });
-  }, [open, text, font.id, width, threshold, requestText]);
+  }, [open, text, font.id, font.file, width, threshold, requestText]);
 
   const blocked = engine.result?.minWidth != null && engine.result.minWidth > width;
 
