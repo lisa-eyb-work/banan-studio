@@ -84,3 +84,8 @@ commit.
     page 3 is the product card with a chart thumbnail, the facts, colour chips and notes lines.
     Numbers stay Arabic-Indic, so print legibility is checked by rendering the PDF to images at
     190 dpi and reading them, not by reading the code.
+
+23. **README, last step before deploy (D-17 carried out).** `README.md` is Arabic and primary;
+    `README.en.md` mirrors it. The Banan logo opens the page, the EYB Tech logo closes it and links
+    to `eybtech.com`. Every screenshot is a real capture from `docs/screens/`, and the PDF link
+    points at a real export in `docs/samples/banan-demo.pdf` — never a picture of a PDF.

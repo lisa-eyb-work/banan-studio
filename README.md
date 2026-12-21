@@ -1,40 +1,103 @@
-# Banan Studio — بنان ستوديو
+<p align="center">
+  <img src="docs/screens/banan-logo.webp" alt="بنان ستوديو" width="200">
+</p>
 
-An Arabic-first bead pattern designer that runs entirely in your browser: type Arabic
-text, get a chart you can actually weave, know what it costs, take it offline.
+<h1 align="center">بنان ستوديو</h1>
+<p align="center">خرز عربي على نول رقمي.</p>
 
-- **No server, no account, no network at runtime.** Patterns live in IndexedDB on your device.
-- **Arabic text → pattern** with cursive shaping and a computed minimum-width guard that
-  refuses widths that would make the word unreadable.
-- **Your beads, your price.** Palette entries with codes and names, priced per bead or per
-  pack, totalled in your own currency.
-- **Files, not lock-in.** Projects export and re-open as a versioned JSON file; PNG export
-  for printing and sharing.
-- **Offline by construction.** Installable PWA; everything works in airplane mode.
+<p align="center">
+  <a href="https://lisa-eyb-work.github.io/banan-studio/">افتح التطبيق</a> ·
+  <a href="docs/samples/banan-demo.pdf">نموذج PDF</a> ·
+  <a href="docs/plan.md">الخطة</a> ·
+  <a href="docs/decisions.md">القرارات</a> ·
+  <a href="README.en.md">English</a>
+</p>
 
-## Status
+---
 
-Under active development. Phases 0–3 (foundation, editor, palette and cost, Arabic text
-engine) are being built; peyote and brick geometry follow in Phase 4 with the row rules in
-PRD v1.1 §13.
+بنان ستوديو مصمّم باترونات خرز عربي، وبيشتغل جوّه المتصفح بالكامل. تكتب كلمة أو ترسم نقش،
+والتطبيق يحوّله لباترون سوار عُقد تقدر تنفّذه بإيدك: صفوف، خيوط، ألوان بكود DMC، تكلفة الخيوط،
+وكارت منتج جاهز للطباعة. من غير حساب ومن غير سيرفر: شغلك كله على جهازك.
 
-- `docs/PRD.en.md` / `docs/PRD.ar.md` — the specification (Arabic is the review copy)
-- `docs/OPERATIONS.md` — build, deploy, release, rollback
-- `docs/phases/` — one file per build phase
-- `AGENTS.md` — working rules for anyone editing this repo
+![محرّر بنان ستوديو على الكمبيوتر](docs/screens/editor-desktop.png)
 
-## Run
+## الفكرة
+
+سوار العُقد بيتعمل على نول مغربي، وكل عقدة بتربط خيطين. الباترون اللي بيتطبع لازم يقول للصانع
+بالظبط: الصف ده فيه كام عقدة، وأنهي لون في كل عقدة، والخيط ده لونه إيه وكوده إيه. بنان ستوديو
+بيحوّل النقش لده كله، وبيشتغل على الموبايل الأول لأن أغلب الشغل بيحصل على الكرسي والنول قدامك.
+
+## المميزات
+
+- **واجهة عربية أولًا**: كل الأرقام على الشاشة بالأرقام العربية-الهندية (٨٧ × ٤٨)، والاتجاه من اليمين.
+- **نص عربي ← باترون**: تكتب كلمة، والتطبيق يبني النقش. ولو الكلمة مش ممكن تدخل في العرض المسموح،
+  بيقولك السبب ويرفض، ومش بيقصّها من غير ما تعرف.
+- **محرّر كامل**: قلم، ممحاة، تعبئة، قطّارة ألوان، تحريك، تكبير بلمستين، وتراجع/إعادة بلا حدود.
+- **سوار عُقد حقيقي**: المشروع التجريبي سوار ١٧ عقدة × ٨٧ صف بـ٣ خيوط، بنفس ترتيب العقد اللي إيدك
+  هتربطه.
+- **دليل صف-بصف**: كل عقد الصف ظاهرة مرة واحدة، بأرقام ١..ن بترتيب ربط الإيد، وتقدر تعلّم الصف
+  «خلص» وتقفل التاب وترجع تكمل من نفس المكان.
+- **معاينة ٢D**: السوار على أسطوانة (الشكل الافتراضي) أو شريط مفلطح، بأبعاد حقيقية.
+- **خيوط DMC متحققة**: كل كود في القائمة متأكد من مصدرين مستقلين، والكود التقريبي مكتوب عليه «تقريبي».
+- **حساب التكلفة**: الرقم الرئيسي هو إجمالي الشراء بعدد الباكتات الكاملة، وكل سطر تحته بيوريك أساسه.
+- **تصدير**: صورة PNG، وPDF من ٣ صفحات: الباترون ومفتاح الخيوط تحته، صفحة تفاصيل فيها نصيب كل لون،
+  وكارت المنتج. [شوف النموذج](docs/samples/banan-demo.pdf).
+- **يشتغل أوفلاين**: تطبيق ويب مثبَّت (PWA)، وبيحفظ شغلك تلقائيًا في المتصفح.
+
+## على الموبايل
+
+<p>
+  <img src="docs/screens/editor-phone.png" alt="المحرّر على الموبايل" width="230">
+  <img src="docs/screens/guide-phone.png" alt="دليل الصفوف" width="230">
+  <img src="docs/screens/preview-phone.png" alt="معاينة السوار" width="230">
+</p>
+
+المقاسات متأكدة بالقياس على ٣٦٠ و٣٩٠ و٤٣٠ بكسل: مفيش سكرول أفقي، ولا زرار أصغر من ٤٤×٤٤،
+ولا نص مقطوع.
+
+## حساب التكلفة
+
+![حساب التكلفة](docs/screens/cost-desktop.png)
+
+## التشغيل
 
 ```bash
-npm ci
-npm run dev
+npm install
+npm run dev        # التطوير
+npm run build      # بناء للإنتاج
+npm test           # الاختبارات
+npm run lint       # eslint + prettier
 ```
 
-Deploy: `npm run build` → GitHub Pages (`/banan-studio/`) or Cloudflare Pages (root).
+بيئة التشغيل: Node 22 أو أحدث. مفيش متغيرات بيئة مطلوبة محليًا، والتطبيق مش بيتصل بأي خدمة خارجية.
 
-## Licence
+## البنية
 
-Code: MIT. Bundled fonts: SIL Open Font License 1.1 (Cairo, Amiri, Noto Naskh Arabic,
-IBM Plex Sans Arabic). Demo patterns: CC BY 4.0.
+```
+src/app       التطبيق والثيم (كل الألوان في theme/tokens.css) والتوجيه
+src/core      النموذج والمنطق النقي: الخلايا، العقد، الأوامر، التسعير، الملفات
+src/features  editor · text · palette · cost · preview · guide · project · shell
+src/render    رسم الباترون وتصدير الصور والـPDF
+src/lib       العلامة، التنسيق، الأرقام، الترجمة
+tests         اختبارات الوحدة والخصائص
+docs          الخطة، القرارات، نظام التصميم، قائمة الجودة، النشر، خطة 3D
+```
 
-Built by [EYB Tech](https://eybtech.com).
+## الخصوصية
+
+مفيش حساب، مفيش تتبّع، ومفيش رفع لمشاريع. المشاريع بتتحفظ في IndexedDB على جهازك، وتقدر تصدّرها
+كملف وتستوردها على جهاز تاني.
+
+## الترخيص
+
+- الكود: MIT.
+- باترونات العرض التجريبية: CC BY 4.0.
+- الاسم والشعار: ملك بنان ستوديو، ومش داخلين في ترخيص الكود.
+
+## من تطوير
+
+<p>
+  <a href="https://eybtech.com"><img src="docs/screens/eybtech-logo.svg" alt="EYB Tech" height="34"></a>
+</p>
+
+بنان ستوديو من تطوير [EYB Tech](https://eybtech.com) · [@EYB-Tech](https://github.com/EYB-Tech).
