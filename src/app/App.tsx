@@ -160,7 +160,7 @@ export function App(): ReactElement {
             <button
               key={item.id}
               type="button"
-              className={`tool${tool === item.id ? ' tool--active' : ''}`}
+              className={`tool tool--${item.id}${tool === item.id ? ' tool--active' : ''}`}
               aria-pressed={tool === item.id}
               onClick={() => setTool(item.id)}
               title={`${item.label} (${item.key})`}

@@ -1,10 +1,12 @@
 import { useRef, useState, type ReactElement } from 'react';
-import { documentStore } from '../../app/document';
+import { braceletDocument, demoDocument, documentStore } from '../../app/document';
 import { useDocumentVersion } from '../../app/useDocument';
 import { ImportFailure } from '../../core/io/errors';
 import { downloadProject, readProjectFile } from '../../core/persistence/transfer';
 import { saveCurrentProject } from '../../core/persistence/storage';
 import { t } from '../../lib/i18n';
+import { craftOf, type CraftId } from '../../core/model/document';
+import { FLAGS } from '../../lib/flags';
 import { downloadPatternPng } from './exportPng';
 
 /**
@@ -61,6 +63,20 @@ export function ProjectBar(): ReactElement {
 
   return (
     <div className="project-bar" data-version={version}>
+      <select
+        hidden={!FLAGS.beads}
+        className="project-bar__craft"
+        value={craftOf(doc)}
+        aria-label={t('craft.beads')}
+        onChange={(event) => {
+          const next = event.target.value as CraftId;
+          documentStore.replaceDocument(next === 'knots' ? braceletDocument : demoDocument);
+          setStatus('idle');
+        }}
+      >
+        <option value="beads">{t('craft.beads')}</option>
+        <option value="knots">{t('craft.knots')}</option>
+      </select>
       <span className={`project-bar__state project-bar__state--${status}`}>{label}</span>
       <button
         type="button"
@@ -74,7 +90,7 @@ export function ProjectBar(): ReactElement {
       </button>
       <button
         type="button"
-        className="ghost-button ghost-button--small"
+        className="ghost-button ghost-button--small project-bar__png"
         onClick={() => {
           void downloadPatternPng(documentStore.doc).catch(() => setStatus('failed'));
         }}

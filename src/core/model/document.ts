@@ -1,6 +1,17 @@
 import { EMPTY, MAX_PALETTE_ENTRIES, createCells } from './cells';
 
-export type StitchId = 'loom' | 'peyote' | 'brick';
+export type StitchId = 'loom' | 'peyote' | 'brick' | 'knots';
+/** What the grid means. Beads and knots share one engine; the craft decides how it reads. */
+export type CraftId = 'beads' | 'knots';
+export const DEFAULT_CRAFT: CraftId = 'knots';
+export const CRAFT_STITCH: Record<CraftId, StitchId> = { beads: 'loom', knots: 'knots' };
+export const CRAFT_LABEL: Record<CraftId, 'craft.beads' | 'craft.knots'> = {
+  beads: 'craft.beads',
+  knots: 'craft.knots',
+};
+export function craftOf(doc: Pick<PatternDocument, 'stitch'>): CraftId {
+  return doc.stitch === 'knots' ? 'knots' : 'beads';
+}
 export type StartSide = 'right' | 'left';
 export type FirstRowAt = 'bottom' | 'top';
 /** R-SET-2a: the project owns its numeral style; JSON and file names always use Western digits. */
@@ -103,7 +114,7 @@ export function rowLayout(
 export function createDocument(options: NewDocumentOptions): PatternDocument {
   const width = clampInt(options.width, LIMITS.minWidth, LIMITS.maxWidth);
   const height = clampInt(options.height, LIMITS.minHeight, LIMITS.maxHeight);
-  const stitch = options.stitch ?? 'loom';
+  const stitch = options.stitch ?? CRAFT_STITCH[DEFAULT_CRAFT];
   const now = options.now ?? new Date().toISOString();
   const { rowOffsets, rowCounts } = rowLayout(stitch, width, height);
   return {

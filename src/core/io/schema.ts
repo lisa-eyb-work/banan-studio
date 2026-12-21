@@ -68,7 +68,7 @@ export const projectFileSchema = z.strictObject({
     name: text(LIMITS.maxNameLength),
     createdAt: z.string().min(1).max(40),
     updatedAt: z.string().min(1).max(40),
-    stitch: z.enum(['loom', 'peyote', 'brick']),
+    stitch: z.enum(['loom', 'peyote', 'brick', 'knots']),
     width: z.number().int().min(LIMITS.minWidth).max(LIMITS.maxWidth),
     height: z.number().int().min(LIMITS.minHeight).max(LIMITS.maxHeight),
     beadMm: z.number().finite().min(0.5).max(20),

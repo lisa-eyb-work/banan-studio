@@ -789,6 +789,17 @@
   margin-inline-end: var(--space-2);
 }
 
+.project-bar__craft {
+  font: inherit;
+  font-size: var(--text-meta);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 4px 6px;
+  min-height: 32px;
+}
+
 .project-bar__state {
   font-size: var(--text-meta);
   color: var(--color-muted);
@@ -846,6 +857,31 @@
   .topbar__identity {
     min-width: 0;
     gap: var(--space-1);
+    flex-shrink: 1;
+    overflow: hidden;
+  }
+
+  .topbar__name {
+    max-width: none;
+    white-space: nowrap;
+  }
+
+  .project-bar__png {
+    display: none;
+  }
+
+  .tool {
+    padding-inline: var(--space-1);
+    min-width: 0;
+  }
+
+  .tool__label {
+    font-size: 11px;
+  }
+
+  .toolbar {
+    gap: 2px;
+    padding-inline: var(--space-1);
   }
 
   .topbar__mark {
@@ -869,5 +905,31 @@
 
   .topbar__name {
     white-space: nowrap;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 760px) {
+  .tool--eyedropper {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .tool {
+    min-width: 52px;
+    padding-inline: 2px;
+  }
+
+  .tool__label {
+    font-size: 10px;
+  }
+
+  .toolbar {
+    justify-content: space-between;
+    gap: 0;
   }
 }

@@ -1,5 +1,6 @@
 import type { PatternDocument } from '../core/model/document';
 import { EMPTY } from '../core/model/cells';
+import { craftOf } from '../core/model/document';
 import { needsOutline } from '../core/model/palette';
 import { visibleRange, type Viewport } from './viewport';
 
@@ -100,6 +101,35 @@ export class PatternRenderer {
     ctx.fillRect(offsetX, offsetY, doc.width * scale, doc.height * scale);
 
     const separators = scale >= 6;
+    // Knots read as tied knots, not pixels: a disc per cell with a rim, drawn only when the
+    // zoom makes the shape legible (below that a knot is smaller than a pixel).
+    if (craftOf(doc) === 'knots' && scale >= 6) {
+      for (let row = range.firstRow; row <= range.lastRow; row += 1) {
+        for (let col = range.firstCol; col <= range.lastCol; col += 1) {
+          const value = doc.cells[row * doc.width + col];
+          if (value === EMPTY) continue;
+          const entry = doc.palette[value];
+          if (!entry) continue;
+          const cx = offsetX + col * scale + scale / 2;
+          const cy = offsetY + row * scale + scale / 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, scale * 0.44, 0, Math.PI * 2);
+          ctx.fillStyle = entry.hex;
+          ctx.fill();
+          ctx.lineWidth = Math.max(1, scale * 0.06);
+          ctx.strokeStyle = 'rgba(46, 42, 38, 0.18)';
+          ctx.stroke();
+          if (scale >= 10) {
+            ctx.beginPath();
+            ctx.arc(cx - scale * 0.12, cy - scale * 0.12, scale * 0.16, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+            ctx.fill();
+          }
+        }
+      }
+      if (overlayState) this.drawOverlay(overlayState, range);
+      return;
+    }
     for (let row = range.firstRow; row <= range.lastRow; row += 1) {
       const y = offsetY + row * scale;
       let col = range.firstCol;

@@ -9,7 +9,7 @@ export interface StitchIssue {
 
 export interface StitchGeometry {
   readonly id: StitchId;
-  readonly labelKey: 'stitch.loom' | 'stitch.peyote' | 'stitch.brick';
+  readonly labelKey: 'stitch.loom' | 'stitch.peyote' | 'stitch.brick' | 'stitch.knots';
   /** False for stitches whose geometry is not shipped yet; the UI must not offer them. */
   readonly available: boolean;
   /** Half-bead lattice origin of a cell. */

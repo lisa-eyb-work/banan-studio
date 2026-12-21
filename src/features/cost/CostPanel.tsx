@@ -6,6 +6,7 @@ import { SettingsCommand } from '../../core/commands/palette-commands';
 import { documentStore } from '../../app/document';
 import { useDocumentVersion } from '../../app/useDocument';
 import { Num } from '../../ui/Num';
+import { craftOf } from '../../core/model/document';
 import { formatInt } from '../../core/cost/money';
 import { t, tFill } from '../../lib/i18n';
 
@@ -59,7 +60,7 @@ export function CostPanel(): React.ReactElement {
 
       <dl className="stats">
         <div className="stat">
-          <dt>{t('cost.beads')}</dt>
+          <dt>{craftOf(doc) === 'knots' ? t('cost.knots') : t('cost.beads')}</dt>
           <dd>
             <Num value={cost.totalBeads} numerals={numerals} />
           </dd>

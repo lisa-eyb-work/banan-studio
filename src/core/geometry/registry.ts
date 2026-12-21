@@ -1,6 +1,7 @@
 import type { PatternDocument, StitchId } from '../model/document';
 import type { StitchGeometry, StitchIssue } from './stitch';
 import { loom } from './loom';
+import { knots } from './knots';
 
 /**
  * Peyote and brick are seams, not features, in this build.
@@ -30,6 +31,7 @@ export const stitchRegistry: Record<StitchId, StitchGeometry> = {
   loom,
   peyote: pending('peyote', 'stitch.peyote'),
   brick: pending('brick', 'stitch.brick'),
+  knots,
 };
 
 export function stitchFor(doc: PatternDocument): StitchGeometry {
