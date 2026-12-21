@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { documentStore } from '../../app/document';
 import { useDocumentVersion } from '../../app/useDocument';
 import { t } from '../../lib/i18n';
+import { Num } from '../../ui/Num';
 import { createBandScene, supportsWebGL2, type Scene3D } from '../../render/three/scene';
 
 /**
@@ -10,6 +11,7 @@ import { createBandScene, supportsWebGL2, type Scene3D } from '../../render/thre
  */
 export function Preview3D(): ReactElement {
   const version = useDocumentVersion();
+  const numerals = documentStore.doc.numerals;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<Scene3D | null>(null);
@@ -67,7 +69,10 @@ export function Preview3D(): ReactElement {
       </div>
       {stats ? (
         <p className="preview__stats" aria-live="polite">
-          {t('preview.threeStats')}: {stats.knots} · {stats.drawCalls} · {stats.triangles}
+          {t('preview.threeStats')}: <Num value={stats.knots} numerals={numerals} />{' '}
+          {t('preview.statKnots')} · <Num value={stats.drawCalls} numerals={numerals} />{' '}
+          {t('preview.statDraws')} · <Num value={stats.triangles} numerals={numerals} />{' '}
+          {t('preview.statTriangles')}
         </p>
       ) : null}
     </>

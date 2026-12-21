@@ -378,8 +378,14 @@
 .modal {
   position: fixed;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  justify-content: center;
+  /* flex-start + margin:auto on the card: centred while it fits, scrollable from the top when it
+     does not. `place-items: center` on an oversized card clips its top out of reach. */
+  align-items: flex-start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: var(--space-4);
   background: rgb(46 42 38 / 45%);
   z-index: 20;
@@ -387,6 +393,7 @@
 
 .modal__card {
   width: min(420px, 100%);
+  margin: auto;
   padding: var(--space-5);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -543,23 +550,29 @@
   background: var(--color-primary-soft);
 }
 
-.preview {
+/* The text dialog's own preview. These used to be called .preview / .preview__canvas, the same
+   names as the bracelet preview overlay, whose later rule is `position: fixed; inset: 0; z-index: 40`
+   — so the dialog's bead grid was lifted out of the dialog and painted over it, above the modal.
+   One name, one owner: the dialog's preview is .text-preview. */
+.text-preview {
   display: grid;
   place-items: center;
   min-height: 120px;
+  max-height: 32dvh;
+  overflow: auto;
   padding: var(--space-3);
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-canvas);
 }
 
-.preview__canvas {
+.text-preview__canvas {
   max-width: 100%;
   image-rendering: pixelated;
 }
 
-.preview__status,
-.preview__meta {
+.text-preview__status,
+.text-preview__meta {
   color: var(--color-muted);
   font-size: var(--text-meta);
 }

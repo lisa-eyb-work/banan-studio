@@ -14,14 +14,7 @@ export interface Scene3D {
 }
 
 /** Cheap capability check, run before the component ever creates a renderer. */
-export function supportsWebGL2(): boolean {
-  try {
-    const probe = document.createElement('canvas');
-    return probe.getContext('webgl2') !== null;
-  } catch {
-    return false;
-  }
-}
+export { supportsWebGL2 } from './support';
 
 export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument): Scene3D {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });

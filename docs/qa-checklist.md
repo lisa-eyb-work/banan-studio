@@ -15,6 +15,12 @@ npm run build          # vite build (must emit the service worker)
 All four must be clean. The test count is quoted in the report, and a stage that adds behaviour
 adds tests for it.
 
+## 1b. Phone first, before anything else
+
+Every change is opened on a phone viewport first: 360, 390 and 412 px wide at about 800 px tall, with
+touch emulation on. Dialogs, sheets and the editor are each opened and used there, and the screenshot
+of that pass is the one in the report. Desktop is checked afterwards and never stands in for it.
+
 ## 2. Phone layout, measured
 
 ```bash

@@ -84,6 +84,14 @@ A feature is done when all of these are true:
 - Every phase ends with real screenshots of the running app, desktop and mobile, sent as separate images (never a single combined sheet).
 - If something cannot be verified (a device not available, a browser not tested), say so plainly instead of claiming it works.
 
+## 8b. Mobile first, every time (Ahmed, 2026-12-21)
+
+- Every feature and every fix is tested on a phone **first**: 360-412 px wide, real touch or touch
+  emulation, a realistic viewport height (about 800 px). Desktop comes after, never before.
+- A report that says "it works" carries a phone screenshot. A desktop-only screenshot does not
+  answer the question.
+- Any number in that screenshot has its label next to it, in Arabic-Indic digits (D-30).
+
 ## 9. Security checklist before each release
 
 - `npm audit --omit=dev --audit-level=moderate` clean.

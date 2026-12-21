@@ -4,6 +4,7 @@ import { useDocumentVersion } from '../../app/useDocument';
 import { craftOf } from '../../core/model/document';
 import { summariseKnots } from '../../core/model/knots';
 import { paintBracelet } from '../../render/bracelet-preview';
+import { supportsWebGL2 } from '../../render/three/support';
 import { t } from '../../lib/i18n';
 import { Num } from '../../ui/Num';
 
@@ -14,7 +15,14 @@ const Preview3D = lazy(() =>
   import('./Preview3D').then((module) => ({ default: module.Preview3D })),
 );
 
-const THREE_ENABLED = import.meta.env.VITE_ENABLE_3D === 'true';
+/**
+ * The 3D view is on by default and off only when the build says so or the device has no WebGL2,
+ * where the 2D preview is simply what the maker gets (no error, no empty stage). The flag stays
+ * for local work; production does not depend on it.
+ */
+function threeAvailable(): boolean {
+  return import.meta.env.VITE_ENABLE_3D !== 'false' && supportsWebGL2();
+}
 
 /**
  * The finished piece, live. It repaints from the document on every change, and on a narrow
@@ -28,6 +36,7 @@ export function BraceletPreview({ onClose }: { onClose: () => void }): ReactElem
   // The cylinder now fits itself to both axes, so it is the honest default on every screen;
   // the flat strip stays one tap away as the fallback Ahmed asked for.
   const [mode, setMode] = useState<ViewMode>('cylinder');
+  const [has3d] = useState(threeAvailable);
   const summary = summariseKnots(doc);
 
   useEffect(() => {
@@ -72,7 +81,7 @@ export function BraceletPreview({ onClose }: { onClose: () => void }): ReactElem
           </button>
         </header>
 
-        {mode === 'three' && THREE_ENABLED ? (
+        {mode === 'three' && has3d ? (
           <Suspense
             fallback={
               <div className="preview__stage preview__stage--fallback">
@@ -103,7 +112,7 @@ export function BraceletPreview({ onClose }: { onClose: () => void }): ReactElem
           >
             {t('preview.flat')}
           </button>
-          {THREE_ENABLED ? (
+          {has3d ? (
             <button
               type="button"
               className={`chip${mode === 'three' ? ' chip--active' : ''}`}

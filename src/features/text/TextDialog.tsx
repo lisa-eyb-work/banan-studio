@@ -240,9 +240,11 @@ export function TextDialog(): React.ReactElement | null {
           </label>
         </div>
 
-        <div className="preview">
-          <canvas ref={previewRef} className="preview__canvas" />
-          {engine.pending ? <span className="preview__status">{t('text.checking')}</span> : null}
+        <div className="text-preview">
+          <canvas ref={previewRef} className="text-preview__canvas" />
+          {engine.pending ? (
+            <span className="text-preview__status">{t('text.checking')}</span>
+          ) : null}
         </div>
 
         {engine.error ? <p className="guard guard--error">{t('text.workerError')}</p> : null}
@@ -260,7 +262,7 @@ export function TextDialog(): React.ReactElement | null {
         ) : null}
 
         {summary ? (
-          <p className="preview__meta">
+          <p className="text-preview__meta">
             {t('text.height')}: {summary.height} · {t('text.ms')}: {summary.ms}ms
           </p>
         ) : null}

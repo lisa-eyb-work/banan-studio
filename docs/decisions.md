@@ -152,3 +152,15 @@ commit.
   corner. Measured in Chrome at 360, 364, 412 and 768 px: every white child stays inside its parent
   and inside the viewport, so the bump was not reproducible off-device; the clip is the guard, and
   the search continues on Ahmed's own phone.
+
+- **D-33** (2026-12-21, Ahmed) — One CSS class, one owner. The Arabic-text dialog's preview used the
+  same class names as the bracelet preview overlay (`.preview`, `.preview__canvas`); the overlay's
+  later rule (`position: fixed; inset: 0; z-index: 40`) won the cascade, lifted the dialog's bead grid
+  out of the dialog and painted it over the dialog's own controls, above the modal (z-index 20). The
+  dialog's preview is now `.text-preview*` and lives inside the card. The rule: a new component never
+  reuses a class that another feature already styles, and the fix is the name, not a higher z-index.
+- **D-34** (2026-12-21, Ahmed) — A dialog must scroll on a phone. The add-colour dialog could not
+  reach «طريقة السعر»: `.modal` centred a card taller than the screen with `place-items: center`, so
+  the overflow was clipped out of reach. `.modal` is now a flex overlay that scrolls
+  (`align-items: flex-start` + `margin: auto` on the card, `overflow-y: auto`,
+  `overscroll-behavior: contain`), which centres a short card and scrolls a tall one from the top.
