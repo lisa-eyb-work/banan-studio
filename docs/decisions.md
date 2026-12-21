@@ -176,3 +176,9 @@ commit.
   invisible because it was rotated onto the camera axis, so the limb ran towards the viewer and hid
   behind the band instead of standing as an arm. Unrotated, the arm stands along the band's own axis
   and the 170.4 mm bracelet reads as a bracelet on a wrist.
+
+- **D-36** (2026-12-21, Ahmed) — The preview names the piece it shows. The dialog used to say
+  «معاينة السوار» over a choker, a ring or an earring; the title and the line under it now follow the
+  piece's kind («معاينة التشوكر» · «القطعة على رقبة»), because a general word over a different object
+  is the same mistake as a bare number (D-30). The kind comes from `piece.ts`, the same source the
+  model's girth uses, so the title and the model can never disagree.

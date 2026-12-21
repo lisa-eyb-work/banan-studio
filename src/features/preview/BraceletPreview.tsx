@@ -4,6 +4,7 @@ import { useDocumentVersion } from '../../app/useDocument';
 import { craftOf } from '../../core/model/document';
 import { summariseKnots } from '../../core/model/knots';
 import { paintBracelet } from '../../render/bracelet-preview';
+import { kindOf } from '../../render/three/piece';
 import { supportsWebGL2 } from '../../render/three/support';
 import { t } from '../../lib/i18n';
 import { Num } from '../../ui/Num';
@@ -37,6 +38,9 @@ export function BraceletPreview({ onClose }: { onClose: () => void }): ReactElem
   // the flat strip stays one tap away as the fallback Ahmed asked for.
   const [mode, setMode] = useState<ViewMode>('cylinder');
   const [has3d] = useState(threeAvailable);
+  const kind = kindOf(doc);
+  const title = t(`preview.title.${kind}` as 'preview.title');
+  const worn = t(`preview.worn.${kind}` as 'preview.title');
   const summary = summariseKnots(doc);
 
   useEffect(() => {
@@ -67,13 +71,13 @@ export function BraceletPreview({ onClose }: { onClose: () => void }): ReactElem
   }, [doc, mode, version]);
 
   return (
-    <div className="preview" role="dialog" aria-modal="true" aria-label={t('preview.title')}>
+    <div className="preview" role="dialog" aria-modal="true" aria-label={title}>
       <div className="preview__card">
         <header className="preview__head">
           <div>
-            <h2>{t('preview.title')}</h2>
+            <h2>{title}</h2>
             <p className="preview__hint">
-              {craftOf(doc) === 'knots' ? t('craft.knotsHint') : t('craft.beads')}
+              {craftOf(doc) === 'knots' ? t('craft.knotsHint') : t('craft.beads')} · {worn}
             </p>
           </div>
           <button type="button" className="ghost-button" onClick={onClose}>
