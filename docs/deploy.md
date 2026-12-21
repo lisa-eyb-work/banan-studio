@@ -17,17 +17,27 @@ The CSP is injected as a meta tag at build time only, because GitHub Pages canno
 dev server needs inline scripts for HMR and a CSP that blocks the app's own tooling teaches
 everyone to ignore CSP errors.
 
-## Cloudflare Pages (primary)
+## Cloudflare Pages (primary) — live
 
-1. Create the project `banan-studio` in the EYB Tech Cloudflare account (API token is stored in the
-   vault; never in the repo).
-2. Build command `npm run build`, output directory `dist`, Node 22.
-3. Environment: `VITE_BASE=/`, `VITE_ENABLE_BEADS=false`, `VITE_ENABLE_3D=false` until the 3D gate
-   passes.
-4. Deploy, then open the `*.pages.dev` URL and check: app loads, chart draws, PNG export works, the
-   service worker registers (`Application → Service Workers`), and a reload with the network off
-   still serves the app.
-5. Add the custom domain (see below) once the pages.dev URL is verified.
+**Live: https://banan-studio.pages.dev** (project `banan-studio`, deployed 21 Dec 2026 by direct
+upload of the built `dist`, `VITE_BASE=/`).
+
+The project was created with a direct upload, not a Git connection, so a deploy is a build plus an
+upload, not a push:
+
+```bash
+VITE_BASE=/ npm run build
+cd dist && zip -qr /tmp/banan-studio-dist.zip .
+```
+
+Then Workers & Pages → `banan-studio` → Create deployment → upload that zip. The API token lives in
+the vault; it is never in the repo.
+
+Checked on the live URL: the app loads with the demo project, the chart draws, the palette shows the
+same counts as the editor (٤٧٤ / ٦٦٩ / ٣٣٦), and the footer reads «من تطوير EYB Tech». Still to check
+on a real device: the service worker on reload with the network off, and the PNG/PDF downloads.
+
+Next: add the custom domain (see below) once Ahmed picks one.
 
 ## GitHub Pages (fallback)
 

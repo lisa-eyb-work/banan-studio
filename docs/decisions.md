@@ -89,3 +89,10 @@ commit.
     `README.en.md` mirrors it. The Banan logo opens the page, the EYB Tech logo closes it and links
     to `eybtech.com`. Every screenshot is a real capture from `docs/screens/`, and the PDF link
     points at a real export in `docs/samples/banan-demo.pdf` — never a picture of a PDF.
+
+24. **Cloudflare Pages is live and deployed by direct upload.** Project `banan-studio`, live at
+    https://banan-studio.pages.dev, built with `VITE_BASE=/` and uploaded as a zip of `dist`. The
+    project is not connected to GitHub: a push does not deploy, so a release is an explicit build and
+    upload. The trade-off is deliberate — it keeps the repo free of deploy credentials and does not
+    hand Cloudflare write access to the repository. GitHub Pages stays the fallback at
+    https://lisa-eyb-work.github.io/banan-studio/.
