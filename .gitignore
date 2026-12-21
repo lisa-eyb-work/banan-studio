@@ -8,3 +8,4 @@ dev-dist/
 screenshots-out/
 .env
 .env.*
+.demo/

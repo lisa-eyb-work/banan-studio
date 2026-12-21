@@ -72,7 +72,8 @@ export function calculateCost(doc: PatternDocument): CostSummary {
     const buyCount = beadsWithWaste(chartCount, doc.wastePct);
     const unitCostMinor = beadType ? costPerBeadMinor(beadType) : 0;
     const subtotalMinor = unitCostMinor * buyCount;
-    const packs = beadType && beadType.priceBasis === 'per_pack' ? packsNeeded(buyCount, beadType.packSize) : 0;
+    const packs =
+      beadType && beadType.priceBasis === 'per_pack' ? packsNeeded(buyCount, beadType.packSize) : 0;
     const packCostMinor = beadType ? packs * beadType.unitPriceMinor : 0;
     if (beadType && beadType.unitPriceMinor > 0) hasPrices = true;
     lines.push({

@@ -7,8 +7,10 @@ export const CURRENT_SCHEMA_VERSION = 1;
  * wired: a future version adds `2: (input) => ...` with a fixture per version, and the
  * loader applies them in order without mutating the file it was given.
  */
-export const migrations: Record<number, (input: Record<string, unknown>) => Record<string, unknown>> =
-  {};
+export const migrations: Record<
+  number,
+  (input: Record<string, unknown>) => Record<string, unknown>
+> = {};
 
 export function migrate(input: Record<string, unknown>): Record<string, unknown> {
   const rawVersion = input.schemaVersion;

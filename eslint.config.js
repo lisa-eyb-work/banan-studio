@@ -1,10 +1,11 @@
+import globals from 'globals';
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 import prettier from 'eslint-config-prettier';
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'coverage/**', 'node_modules/**', 'dev-dist/**'] },
+  { ignores: ['dist/**', 'coverage/**', 'node_modules/**', 'dev-dist/**', '.demo/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -27,6 +28,14 @@ export default tseslint.config(
       ],
       'no-restricted-globals': ['error', { name: 'eval', message: 'No eval.' }],
     },
+  },
+  {
+    files: ['scripts/**/*.mjs', '*.config.ts', '*.config.js'],
+    languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['scripts/demo-entry.ts'],
+    languageOptions: { globals: globals.browser },
   },
   {
     files: ['src/core/**/*.ts'],

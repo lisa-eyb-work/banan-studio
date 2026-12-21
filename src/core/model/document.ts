@@ -156,8 +156,10 @@ export function validateInvariants(doc: PatternDocument): string[] {
   if (doc.rowCounts.length !== doc.height) problems.push('rowCounts length != height');
   if (doc.rowOffsets.length !== doc.height) problems.push('rowOffsets length != height');
   if (doc.progress.rows.length !== doc.height) problems.push('progress length != height');
-  if (doc.width < LIMITS.minWidth || doc.width > LIMITS.maxWidth) problems.push('width out of range');
-  if (doc.height < LIMITS.minHeight || doc.height > LIMITS.maxHeight) problems.push('height out of range');
+  if (doc.width < LIMITS.minWidth || doc.width > LIMITS.maxWidth)
+    problems.push('width out of range');
+  if (doc.height < LIMITS.minHeight || doc.height > LIMITS.maxHeight)
+    problems.push('height out of range');
   const beadTypeIds = new Set(doc.beadTypes.map((type) => type.id));
   for (const entry of doc.palette) {
     if (entry.beadTypeId && !beadTypeIds.has(entry.beadTypeId)) {
@@ -191,6 +193,7 @@ export function cloneDocument(doc: PatternDocument): PatternDocument {
 /** Physical size of the piece; the cost panel and every export state it in cm and inches. */
 export function patternSizeMm(doc: PatternDocument): { widthMm: number; heightMm: number } {
   let widest = doc.width;
-  for (let row = 0; row < doc.rowCounts.length; row += 1) widest = Math.max(widest, doc.rowCounts[row]);
+  for (let row = 0; row < doc.rowCounts.length; row += 1)
+    widest = Math.max(widest, doc.rowCounts[row]);
   return { widthMm: widest * doc.beadMm, heightMm: doc.height * doc.beadMm };
 }

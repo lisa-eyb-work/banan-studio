@@ -1,0 +1,51 @@
+/**
+ * The Arabic catalogue is the source of truth: copy is authored here, not translated from
+ * English. Keys name the screen they belong to, so a missing string is obvious in review.
+ */
+export const ar = {
+  'app.name': 'بنان ستوديو',
+  'app.tagline': 'خرز عربي على نول رقمي',
+  'editor.projectName': 'اسم المشروع',
+  'editor.undo': 'تراجع',
+  'editor.redo': 'إعادة',
+  'editor.zoomIn': 'تكبير',
+  'editor.zoomOut': 'تصغير',
+  'editor.fit': 'ملء الشاشة',
+  'editor.grid': 'الشبكة',
+  'editor.about': 'عن التطبيق',
+  'tool.pencil': 'قلم',
+  'tool.eraser': 'ممحاة',
+  'tool.fill': 'تعبئة',
+  'tool.eyedropper': 'قطّارة',
+  'tool.pan': 'تحريك',
+  'palette.title': 'الباليت',
+  'palette.active': 'اللون الحالي',
+  'palette.empty': 'لا يوجد خرز بعد. أضف أول لون.',
+  'palette.count': 'عدد الخرز',
+  'palette.add': 'إضافة لون',
+  'palette.inUse': 'مستخدم',
+  'cost.title': 'التكلفة',
+  'cost.beads': 'إجمالي الخرز',
+  'cost.colors': 'الألوان',
+  'cost.total': 'الإجمالي',
+  'cost.noPrices': 'أضف أسعار الخرز لحساب التكلفة',
+  'cost.size': 'المقاس',
+  'status.row': 'صف',
+  'status.col': 'عمود',
+  'status.cell': 'خلية',
+  'status.beads': 'خرزة',
+  'status.zoom': 'تكبير',
+  'status.progress': 'التقدّم',
+  'about.title': 'عن بنان ستوديو',
+  'about.body':
+    'أداة مجانية تحوّل النص العربي إلى باترن خرز يمكن نسجه. كل شيء يعمل داخل متصفحك: لا حساب، ولا خادم، ولا يخرج أي شيء من جهازك.',
+  'about.madeBy': 'من تطوير',
+  'about.productPage': 'صفحة بنان',
+  'about.source': 'الكود المصدري',
+  'about.close': 'إغلاق',
+  'footer.madeBy': 'من تطوير EYB Tech',
+  'common.close': 'إغلاق',
+  'common.beads': 'خرزة',
+} as const;
+
+export type MessageKey = keyof typeof ar;

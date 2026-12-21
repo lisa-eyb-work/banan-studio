@@ -1,0 +1,282 @@
+import type { ReactElement } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { EMPTY } from '../../core/model/cells';
+import { CellPatchBuilder } from '../../core/commands/cell-commands';
+import { documentStore } from '../../app/document';
+import { useDocumentVersion } from '../../app/useDocument';
+import { useUi } from '../../app/store';
+import { PatternRenderer, type RendererTheme } from '../../render/renderer';
+import { hitTest, cellsBetween } from '../../render/hit-test';
+import { fitViewport, zoomAt, type Viewport } from '../../render/viewport';
+import { getViewport, setViewport, subscribeViewport } from '../../render/viewport-store';
+
+const THEME: RendererTheme = {
+  canvas: '#ffffff',
+  grid: '#ece5d6',
+  ink: '#2e2a26',
+  muted: '#6b6357',
+  selection: '#1f9699',
+  background: '#f4eee0',
+};
+
+/** Fill guard: a full-canvas flood on a huge pattern is a mistake, not an intention (R-TOOL-4). */
+const FLOOD_LIMIT = 400_000;
+
+export function EditorCanvas(): ReactElement {
+  const gridRef = useRef<HTMLCanvasElement | null>(null);
+  const overlayRef = useRef<HTMLCanvasElement | null>(null);
+  const rendererRef = useRef<PatternRenderer | null>(null);
+  const viewportRef = useRef<Viewport>(getViewport());
+  const paintingRef = useRef<{
+    builder: CellPatchBuilder;
+    last: { row: number; col: number };
+  } | null>(null);
+  const panRef = useRef<{ x: number; y: number; offsetX: number; offsetY: number } | null>(null);
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const pinchRef = useRef<{
+    distance: number;
+    scale: number;
+    centerX: number;
+    centerY: number;
+  } | null>(null);
+  /** Once the user zooms or pans, a resize must not yank the view back. */
+  const viewAdjustedRef = useRef(false);
+  const version = useDocumentVersion();
+  const tool = useUi((state) => state.tool);
+  const activeColor = useUi((state) => state.activeColor);
+  const showGrid = useUi((state) => state.showGrid);
+  const setStatus = useUi((state) => state.setStatus);
+  const setActiveColor = useUi((state) => state.setActiveColor);
+  const setTool = useUi((state) => state.setTool);
+
+  const repaint = useCallback(() => {
+    const renderer = rendererRef.current;
+    if (!renderer) return;
+    renderer.setDocument(documentStore.doc);
+    renderer.setViewport(viewportRef.current);
+    renderer.draw({
+      pointer: useUi.getState().status
+        ? { row: useUi.getState().status!.row, col: useUi.getState().status!.col }
+        : null,
+      selection: null,
+      showGrid: useUi.getState().showGrid,
+    });
+  }, []);
+
+  useEffect(() => {
+    const grid = gridRef.current;
+    const overlay = overlayRef.current;
+    if (!grid || !overlay) return;
+    const renderer = new PatternRenderer(grid, overlay, THEME);
+    rendererRef.current = renderer;
+    const host = grid.parentElement as HTMLElement;
+    const applySize = (): void => {
+      const rect = host.getBoundingClientRect();
+      renderer.resize(rect.width, rect.height, window.devicePixelRatio || 1);
+      const doc = documentStore.doc;
+      if (!viewAdjustedRef.current) {
+        viewportRef.current = fitViewport(doc.width, doc.height, rect.width, rect.height, 20);
+        setViewport(viewportRef.current);
+      }
+      repaint();
+    };
+    applySize();
+    const observer = new ResizeObserver(applySize);
+    observer.observe(host);
+    const unsubscribe = subscribeViewport(() => {
+      viewportRef.current = getViewport();
+      repaint();
+    });
+    return () => {
+      observer.disconnect();
+      unsubscribe();
+    };
+  }, [repaint]);
+
+  useEffect(() => {
+    repaint();
+  }, [version, showGrid, repaint]);
+
+  const paintAt = (row: number, col: number): void => {
+    const doc = documentStore.doc;
+    const painting = paintingRef.current;
+    if (!painting) return;
+    const value = tool === 'eraser' ? EMPTY : activeColor;
+    for (const cell of cellsBetween(painting.last, { row, col })) {
+      if (cell.row < 0 || cell.col < 0 || cell.row >= doc.height || cell.col >= doc.width) continue;
+      painting.builder.set(doc.cells, cell.row * doc.width + cell.col, value);
+    }
+    painting.last = { row, col };
+    const patch = painting.builder.build(tool === 'eraser' ? 'erase' : 'draw');
+    // Live paint: apply the patch now, commit the same command to history on pointer-up.
+    patch.apply(doc);
+    repaint();
+  };
+
+  const onPointerDown = (event: React.PointerEvent<HTMLCanvasElement>): void => {
+    const canvas = event.currentTarget;
+    canvas.setPointerCapture(event.pointerId);
+    const rect = canvas.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    pointersRef.current.set(event.pointerId, { x, y });
+    if (pointersRef.current.size === 2) {
+      const [a, b] = Array.from(pointersRef.current.values());
+      pinchRef.current = {
+        distance: Math.hypot(a.x - b.x, a.y - b.y),
+        scale: viewportRef.current.scale,
+        centerX: (a.x + b.x) / 2,
+        centerY: (a.y + b.y) / 2,
+      };
+      paintingRef.current = null;
+      return;
+    }
+    if (event.button === 1 || event.button === 2 || tool === 'pan' || event.shiftKey) {
+      panRef.current = {
+        x,
+        y,
+        offsetX: viewportRef.current.offsetX,
+        offsetY: viewportRef.current.offsetY,
+      };
+      return;
+    }
+    const hit = hitTest(
+      viewportRef.current,
+      x,
+      y,
+      documentStore.doc.width,
+      documentStore.doc.height,
+    );
+    if (!hit) return;
+    if (tool === 'eyedropper') {
+      const value = documentStore.doc.cells[hit.index];
+      if (value !== EMPTY) setActiveColor(value);
+      setTool('pencil');
+      return;
+    }
+    if (tool === 'fill') {
+      floodFill(hit.row, hit.col, activeColor);
+      return;
+    }
+    paintingRef.current = { builder: new CellPatchBuilder(), last: { row: hit.row, col: hit.col } };
+    paintAt(hit.row, hit.col);
+  };
+
+  const onPointerMove = (event: React.PointerEvent<HTMLCanvasElement>): void => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    if (pointersRef.current.has(event.pointerId))
+      pointersRef.current.set(event.pointerId, { x, y });
+    if (pinchRef.current && pointersRef.current.size === 2) {
+      const [a, b] = Array.from(pointersRef.current.values());
+      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      const factor = distance / Math.max(1, pinchRef.current.distance);
+      const target = pinchRef.current.scale * factor;
+      viewAdjustedRef.current = true;
+      viewportRef.current = zoomAt(
+        { ...viewportRef.current, scale: pinchRef.current.scale },
+        target / pinchRef.current.scale,
+        pinchRef.current.centerX,
+        pinchRef.current.centerY,
+      );
+      repaint();
+      return;
+    }
+    if (panRef.current) {
+      viewAdjustedRef.current = true;
+      viewportRef.current = {
+        ...viewportRef.current,
+        offsetX: panRef.current.offsetX + (x - panRef.current.x),
+        offsetY: panRef.current.offsetY + (y - panRef.current.y),
+      };
+      repaint();
+      return;
+    }
+    const hit = hitTest(
+      viewportRef.current,
+      x,
+      y,
+      documentStore.doc.width,
+      documentStore.doc.height,
+    );
+    setStatus(hit ? { row: hit.row, col: hit.col, index: hit.index } : null);
+    if (paintingRef.current && hit) paintAt(hit.row, hit.col);
+    else repaint();
+  };
+
+  const endPointer = (event: React.PointerEvent<HTMLCanvasElement>): void => {
+    pointersRef.current.delete(event.pointerId);
+    if (pointersRef.current.size < 2) pinchRef.current = null;
+    panRef.current = null;
+    const painting = paintingRef.current;
+    paintingRef.current = null;
+    if (painting) {
+      const command = painting.builder.build(tool === 'eraser' ? 'erase' : 'draw');
+      if (!command.isEmpty) {
+        // The cells are already painted; commit the command without applying it twice.
+        documentStore.history.push(command);
+        documentStore.touch();
+      }
+    }
+  };
+
+  const floodFill = (row: number, col: number, value: number): void => {
+    const doc = documentStore.doc;
+    const target = doc.cells[row * doc.width + col];
+    if (target === value) return;
+    const builder = new CellPatchBuilder();
+    const stack: number[] = [row * doc.width + col];
+    const seen = new Uint8Array(doc.cells.length);
+    let visited = 0;
+    while (stack.length > 0) {
+      const index = stack.pop() as number;
+      if (seen[index] === 1) continue;
+      seen[index] = 1;
+      if (doc.cells[index] !== target) continue;
+      visited += 1;
+      if (visited > FLOOD_LIMIT) return;
+      builder.set(doc.cells, index, value);
+      const r = Math.floor(index / doc.width);
+      const c = index % doc.width;
+      if (r > 0) stack.push(index - doc.width);
+      if (r < doc.height - 1) stack.push(index + doc.width);
+      if (c > 0) stack.push(index - 1);
+      if (c < doc.width - 1) stack.push(index + 1);
+    }
+    const command = builder.build('fill');
+    if (!command.isEmpty) documentStore.apply(command);
+  };
+
+  const onWheel = (event: React.WheelEvent<HTMLCanvasElement>): void => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    const rect = event.currentTarget.getBoundingClientRect();
+    viewAdjustedRef.current = true;
+    viewportRef.current = zoomAt(
+      viewportRef.current,
+      event.deltaY < 0 ? 1.1 : 1 / 1.1,
+      event.clientX - rect.left,
+      event.clientY - rect.top,
+    );
+    repaint();
+  };
+
+  return (
+    <div className="canvas-host">
+      <canvas ref={gridRef} className="canvas-layer" />
+      <canvas
+        ref={overlayRef}
+        className="canvas-layer canvas-layer--overlay"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endPointer}
+        onPointerCancel={endPointer}
+        onWheel={onWheel}
+        onContextMenu={(event) => event.preventDefault()}
+        aria-label="شبكة الباترن"
+        role="img"
+      />
+    </div>
+  );
+}

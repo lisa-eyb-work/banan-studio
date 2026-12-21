@@ -1,0 +1,205 @@
+import type { PatternDocument } from '../core/model/document';
+import { EMPTY } from '../core/model/cells';
+import { needsOutline } from '../core/model/palette';
+import { visibleRange, type Viewport } from './viewport';
+
+export interface RendererTheme {
+  canvas: string;
+  grid: string;
+  ink: string;
+  muted: string;
+  selection: string;
+  background: string;
+}
+
+export interface OverlayState {
+  pointer: { row: number; col: number } | null;
+  selection: { firstRow: number; lastRow: number; firstCol: number; lastCol: number } | null;
+  showGrid: boolean;
+}
+
+/**
+ * Two canvases: cells on one, everything that changes on pointer move on the other.
+ *
+ * Cells are painted row by row in runs of identical colour, straight from the typed array,
+ * which cuts draw calls by 5-20x on a real pattern. The transform is applied by arithmetic,
+ * never by `ctx.scale`, so a 1 px separator stays 1 px at any zoom and the pixels stay
+ * deterministic for visual regression.
+ */
+export class PatternRenderer {
+  private readonly grid: CanvasRenderingContext2D;
+  private readonly overlay: CanvasRenderingContext2D;
+  private doc: PatternDocument | null = null;
+  private viewport: Viewport = { scale: 16, offsetX: 0, offsetY: 0 };
+  private theme: RendererTheme;
+  private width = 0;
+  private height = 0;
+  private dpr = 1;
+
+  constructor(
+    private readonly gridCanvas: HTMLCanvasElement,
+    private readonly overlayCanvas: HTMLCanvasElement,
+    theme: RendererTheme,
+  ) {
+    const gridContext = gridCanvas.getContext('2d');
+    const overlayContext = overlayCanvas.getContext('2d');
+    if (!gridContext || !overlayContext) throw new Error('canvas 2d context unavailable');
+    this.grid = gridContext;
+    this.overlay = overlayContext;
+    this.theme = theme;
+  }
+
+  setTheme(theme: RendererTheme): void {
+    this.theme = theme;
+    this.draw();
+  }
+
+  resize(cssWidth: number, cssHeight: number, dpr: number): void {
+    this.width = cssWidth;
+    this.height = cssHeight;
+    this.dpr = dpr;
+    for (const canvas of [this.gridCanvas, this.overlayCanvas]) {
+      canvas.width = Math.max(1, Math.round(cssWidth * dpr));
+      canvas.height = Math.max(1, Math.round(cssHeight * dpr));
+      canvas.style.width = `${cssWidth}px`;
+      canvas.style.height = `${cssHeight}px`;
+    }
+    this.draw();
+  }
+
+  setDocument(doc: PatternDocument): void {
+    this.doc = doc;
+    this.draw();
+  }
+
+  setViewport(viewport: Viewport): void {
+    this.viewport = viewport;
+    this.draw();
+  }
+
+  getViewport(): Viewport {
+    return this.viewport;
+  }
+
+  getSize(): { width: number; height: number } {
+    return { width: this.width, height: this.height };
+  }
+
+  draw(overlayState?: OverlayState): void {
+    const ctx = this.grid;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.fillStyle = this.theme.background;
+    ctx.fillRect(0, 0, this.width, this.height);
+    if (!this.doc) return;
+    const doc = this.doc;
+    const { scale, offsetX, offsetY } = this.viewport;
+    const range = visibleRange(this.viewport, doc.width, doc.height, this.width, this.height);
+
+    // The piece itself, so the edge of the pattern reads as a sheet of paper.
+    ctx.fillStyle = this.theme.canvas;
+    ctx.fillRect(offsetX, offsetY, doc.width * scale, doc.height * scale);
+
+    const separators = scale >= 6;
+    for (let row = range.firstRow; row <= range.lastRow; row += 1) {
+      const y = offsetY + row * scale;
+      let col = range.firstCol;
+      while (col <= range.lastCol) {
+        const value = doc.cells[row * doc.width + col];
+        let run = 1;
+        while (col + run <= range.lastCol && doc.cells[row * doc.width + col + run] === value)
+          run += 1;
+        if (value !== EMPTY) {
+          const entry = doc.palette[value];
+          if (entry) {
+            const x = offsetX + col * scale;
+            const w = run * scale;
+            ctx.fillStyle = entry.hex;
+            if (separators) {
+              ctx.fillRect(x + 0.5, y + 0.5, w - 1, scale - 1);
+            } else {
+              ctx.fillRect(x, y, w + 0.5, scale + 0.5);
+            }
+            if (separators && needsOutline(entry.hex)) {
+              ctx.strokeStyle = 'rgba(46, 42, 38, 0.35)';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(x + 0.5, y + 0.5, w - 1, scale - 1);
+            }
+          }
+        }
+        col += run;
+      }
+    }
+
+    if (overlayState) this.drawOverlay(overlayState, range);
+  }
+
+  private drawOverlay(state: OverlayState, range: ReturnType<typeof visibleRange>): void {
+    const ctx = this.overlay;
+    const doc = this.doc;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, this.width, this.height);
+    if (!doc) return;
+    const { scale, offsetX, offsetY } = this.viewport;
+    const pieceWidth = doc.width * scale;
+    const pieceHeight = doc.height * scale;
+
+    if (state.showGrid && scale >= 6) {
+      ctx.strokeStyle = this.theme.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let col = range.firstCol; col <= range.lastCol + 1; col += 1) {
+        const x = Math.round(offsetX + col * scale) + 0.5;
+        ctx.moveTo(x, offsetY);
+        ctx.lineTo(x, offsetY + pieceHeight);
+      }
+      for (let row = range.firstRow; row <= range.lastRow + 1; row += 1) {
+        const y = Math.round(offsetY + row * scale) + 0.5;
+        ctx.moveTo(offsetX, y);
+        ctx.lineTo(offsetX + pieceWidth, y);
+      }
+      ctx.stroke();
+    }
+
+    if (scale >= 14) {
+      ctx.fillStyle = this.theme.muted;
+      ctx.font = `500 ${Math.min(13, Math.max(9, scale * 0.34))}px "Cairo", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      for (let col = range.firstCol; col <= range.lastCol; col += 1) {
+        if ((col + 1) % 5 !== 0) continue;
+        ctx.fillText(String(col + 1), offsetX + col * scale + scale / 2, offsetY - 4);
+      }
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let row = range.firstRow; row <= range.lastRow; row += 1) {
+        if ((row + 1) % 5 !== 0) continue;
+        ctx.fillText(String(row + 1), offsetX - 6, offsetY + row * scale + scale / 2);
+      }
+    }
+
+    if (state.selection) {
+      const { firstRow, lastRow, firstCol, lastCol } = state.selection;
+      ctx.strokeStyle = this.theme.selection;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 4]);
+      ctx.strokeRect(
+        offsetX + firstCol * scale,
+        offsetY + firstRow * scale,
+        (lastCol - firstCol + 1) * scale,
+        (lastRow - firstRow + 1) * scale,
+      );
+      ctx.setLineDash([]);
+    }
+
+    if (state.pointer) {
+      ctx.strokeStyle = this.theme.ink;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(
+        offsetX + state.pointer.col * scale,
+        offsetY + state.pointer.row * scale,
+        scale,
+        scale,
+      );
+    }
+  }
+}

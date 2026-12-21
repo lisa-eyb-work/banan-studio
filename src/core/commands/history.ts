@@ -6,7 +6,10 @@ export interface HistoryLimits {
   maxBytes: number;
 }
 
-export const DEFAULT_HISTORY_LIMITS: HistoryLimits = { maxCommands: 100, maxBytes: 64 * 1024 * 1024 };
+export const DEFAULT_HISTORY_LIMITS: HistoryLimits = {
+  maxCommands: 100,
+  maxBytes: 64 * 1024 * 1024,
+};
 
 /**
  * Command history. Entries are commands, not snapshots: a stroke is a sparse diff, so 100

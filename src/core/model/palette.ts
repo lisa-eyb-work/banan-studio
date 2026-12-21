@@ -80,7 +80,10 @@ export const STARTER_COLORS: readonly StarterColor[] = [
 
 export function starterPalette(): PaletteEntry[] {
   return STARTER_COLORS.map((color, index) =>
-    createPaletteEntry({ code: color.code, name: color.name, hex: color.hex, beadTypeId: null }, index),
+    createPaletteEntry(
+      { code: color.code, name: color.name, hex: color.hex, beadTypeId: null },
+      index,
+    ),
   );
 }
 

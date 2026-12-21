@@ -1,0 +1,50 @@
+/*
+ * Design tokens, derived from the Banan Studio logo: cream paper, turquoise for anything
+ * interactive, and the watercolour accents for ornament only. Nothing outside this file
+ * may hard-code a colour.
+ */
+:root {
+  --color-background: #f4eee0;
+  --color-surface: #fbf7ee;
+  --color-surface-raised: #ffffff;
+  --color-ink: #2e2a26;
+  --color-muted: #6b6357;
+  --color-border: #e3d9c6;
+  --color-primary: #1f9699;
+  --color-primary-strong: #17787b;
+  --color-primary-soft: #dff0ee;
+  --color-accent-rose: #d5687b;
+  --color-accent-orange: #da8944;
+  --color-accent-mint: #69bea2;
+  --color-accent-deep: #a6494d;
+  --color-accent-indigo: #33538c;
+  --color-canvas: #ffffff;
+  --color-canvas-grid: #ece5d6;
+  --color-danger: #a6494d;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --font-ui: 'Cairo', 'Noto Naskh Arabic', system-ui, sans-serif;
+  --text-base: 15px;
+  --text-meta: 13px;
+  --text-section: 18px;
+  --shadow-panel: 0 1px 2px rgb(46 42 38 / 6%), 0 8px 24px rgb(46 42 38 / 6%);
+  --focus-ring: 0 0 0 2px var(--color-surface-raised), 0 0 0 4px var(--color-primary);
+
+  --toolbar-height: 60px;
+  --topbar-height: 56px;
+  --statusbar-height: 30px;
+}
+
+/* The bead chart stays white: colour on the chart must come from the beads, not the UI. */
+:root[data-chart-background='surface'] {
+  --color-canvas: var(--color-surface);
+}

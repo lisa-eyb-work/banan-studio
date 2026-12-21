@@ -67,7 +67,10 @@ export function encodeRow(cells: Uint16Array, width: number, row: number): Array
   return runs;
 }
 
-export function decodeRow(runs: ReadonlyArray<readonly [number, number]>, width: number): Uint16Array {
+export function decodeRow(
+  runs: ReadonlyArray<readonly [number, number]>,
+  width: number,
+): Uint16Array {
   const row = new Uint16Array(width);
   let col = 0;
   for (const [value, length] of runs) {

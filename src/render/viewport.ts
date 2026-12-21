@@ -1,0 +1,103 @@
+/**
+ * Viewport maths, pure and testable.
+ *
+ * `scale` is pixels per bead; zoom is expressed as a percentage of a 16 px bead so the UI can
+ * say 100% and mean "a bead you can see". There is no `ctx.scale` anywhere in the renderer:
+ * the transform is applied by computing the visible cell range, which keeps culling honest
+ * and keeps the grid lines crisp at every zoom.
+ */
+export interface Viewport {
+  scale: number;
+  offsetX: number;
+  offsetY: number;
+}
+
+export const BASE_BEAD_PX = 16;
+export const MIN_SCALE = 1.6;
+export const MAX_SCALE = 512;
+
+export function clampScale(scale: number): number {
+  return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
+}
+
+export function zoomPercent(scale: number): number {
+  return Math.round((scale / BASE_BEAD_PX) * 100);
+}
+
+export function zoomAt(viewport: Viewport, factor: number, px: number, py: number): Viewport {
+  const nextScale = clampScale(viewport.scale * factor);
+  const applied = nextScale / viewport.scale;
+  return {
+    scale: nextScale,
+    offsetX: px - (px - viewport.offsetX) * applied,
+    offsetY: py - (py - viewport.offsetY) * applied,
+  };
+}
+
+export function fitViewport(
+  width: number,
+  height: number,
+  canvasWidth: number,
+  canvasHeight: number,
+  padding = 24,
+): Viewport {
+  const usableWidth = Math.max(1, canvasWidth - padding * 2);
+  const usableHeight = Math.max(1, canvasHeight - padding * 2);
+  const scale = clampScale(
+    Math.min(usableWidth / Math.max(1, width), usableHeight / Math.max(1, height)),
+  );
+  return {
+    scale,
+    offsetX: (canvasWidth - width * scale) / 2,
+    offsetY: (canvasHeight - height * scale) / 2,
+  };
+}
+
+export interface VisibleRange {
+  firstCol: number;
+  lastCol: number;
+  firstRow: number;
+  lastRow: number;
+}
+
+/** One cell of margin, so a partially visible row still paints its edge. */
+export function visibleRange(
+  viewport: Viewport,
+  width: number,
+  height: number,
+  canvasWidth: number,
+  canvasHeight: number,
+): VisibleRange {
+  const firstCol = Math.max(0, Math.floor((0 - viewport.offsetX) / viewport.scale) - 1);
+  const lastCol = Math.min(
+    width - 1,
+    Math.ceil((canvasWidth - viewport.offsetX) / viewport.scale) + 1,
+  );
+  const firstRow = Math.max(0, Math.floor((0 - viewport.offsetY) / viewport.scale) - 1);
+  const lastRow = Math.min(
+    height - 1,
+    Math.ceil((canvasHeight - viewport.offsetY) / viewport.scale) + 1,
+  );
+  return { firstCol, lastCol, firstRow, lastRow };
+}
+
+export function cellAtPoint(
+  viewport: Viewport,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): { row: number; col: number } | null {
+  const col = Math.floor((x - viewport.offsetX) / viewport.scale);
+  const row = Math.floor((y - viewport.offsetY) / viewport.scale);
+  if (col < 0 || row < 0 || col >= width || row >= height) return null;
+  return { row, col };
+}
+
+export function cellToPixels(
+  viewport: Viewport,
+  col: number,
+  row: number,
+): { x: number; y: number } {
+  return { x: viewport.offsetX + col * viewport.scale, y: viewport.offsetY + row * viewport.scale };
+}

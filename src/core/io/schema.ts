@@ -6,6 +6,7 @@ import { LIMITS } from '../model/document';
  * this build does not understand is either from a newer version or hand-edited, and
  * silently dropping the difference is how a user loses work.
  */
+// eslint-disable-next-line no-control-regex -- the point is to reject control characters.
 const CONTROL_CHARS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 
 const text = (max: number) =>
