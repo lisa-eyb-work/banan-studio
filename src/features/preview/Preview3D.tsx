@@ -4,15 +4,25 @@ import { useDocumentVersion } from '../../app/useDocument';
 import { t } from '../../lib/i18n';
 import { Num } from '../../ui/Num';
 import { createBandScene, supportsWebGL2, type Scene3D } from '../../render/three/scene';
+import type { ViewMode } from '../../render/presentation';
 
 /**
  * The 3D preview, in its own lazy chunk: nothing here loads until the maker asks for it, so the
  * first paint never pays for WebGL (the rule this phase was given).
  */
-/** Below this the 3D preview is not worth the battery, and 2D is the honest answer. */
-const FPS_GATE = 24;
+/**
+ * Below this the 3D preview is not worth the battery, and 2D is the honest answer. Evidence builds
+ * set VITE_FPS_GATE=0 to shoot the model on a software renderer; the shipped build keeps 24.
+ */
+const FPS_GATE = Number(import.meta.env.VITE_FPS_GATE ?? 24);
 
-export function Preview3D({ onSlow }: { onSlow?: (fps: number) => void }): ReactElement {
+export function Preview3D({
+  mode,
+  onSlow,
+}: {
+  mode: ViewMode;
+  onSlow?: (fps: number) => void;
+}): ReactElement {
   const version = useDocumentVersion();
   const numerals = documentStore.doc.numerals;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -67,6 +77,18 @@ export function Preview3D({ onSlow }: { onSlow?: (fps: number) => void }): React
   useEffect(() => {
     sceneRef.current?.setDocument(documentStore.doc);
   }, [version]);
+
+  // The view only swaps the body under the beads; the beads are the same instanced mesh either way.
+  useEffect(() => {
+    sceneRef.current?.setMode(mode);
+    // The bead count and the triangles are the same in every view; the draw calls are not, so the
+    // line under the stage is re-read after the view has rendered once.
+    const timer = window.setTimeout(() => {
+      const scene = sceneRef.current;
+      if (scene) setStats(scene.stats());
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [mode]);
 
   if (failed) {
     return (

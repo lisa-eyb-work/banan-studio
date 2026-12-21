@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { PatternDocument } from '../../core/model/document';
 import { bandGeometry, flatGeometry, type BandGeometry, type FlatGeometry } from './band';
 import { bodyOf, girthOf, type PieceBody } from './piece';
+import type { ViewMode } from '../presentation';
 
 /**
  * The 3D preview: one instanced knot mesh for the whole band, coloured from the palette, on a
@@ -10,6 +12,8 @@ import { bodyOf, girthOf, type PieceBody } from './piece';
 export interface Scene3D {
   resize(width: number, height: number): void;
   setDocument(doc: PatternDocument): void;
+  /** Which of the piece's three presentations is on screen. The beads are the same in all three. */
+  setMode(mode: ViewMode): void;
   dispose(): void;
   stats(): { drawCalls: number; triangles: number; knots: number };
   /** Frames per second over the last measured second; 0 until there is enough data. */
@@ -21,6 +25,18 @@ export interface Scene3D {
 }
 
 export type ViewPreset = 'front' | 'side' | 'top';
+/**
+ * The head the hanging pieces are shown on: "Infinite" 3D head scan by Lee Perry-Smith, CC BY 3.0
+ * (see public/models/HEAD-LICENSE.txt). The scan is scaled so the head comes out at a real 23 cm
+ * (chin to crown is 5.0 units, so one unit is 46 mm) and the ear at 5.8 cm. The anchor below is the
+ * lobe, measured from the mesh's own vertices: the right ear's lowest band (y 0.65-0.80) sits at
+ * x 1.49-1.57 with its front edge at z 0.45, so the piercing is x 1.56, y 0.74, z 0.26.
+ */
+const HEAD_SCALE = 46;
+const HEAD_EAR = { x: 1.56, y: 0.74, z: 0.26 };
+/** The radius of the gentle curve a hanging piece takes in the wrapped view, in millimetres. */
+const PANEL_BEND = 90;
+const HEAD_URL = 'models/head.glb';
 
 /**
  * How much of the body a product shot shows, in millimetres along the body: a wrist, a finger, a
@@ -56,14 +72,29 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   fill.position.set(-90, -30, -60);
   scene.add(fill);
 
-  // The band body: a thin open cylinder the knots sit on, so no light leaks between them.
+  // The band body: the surface the knots sit on, so no light leaks between them. It is the body
+  // behind the band, not a black liner: a dark colour showed between every pair of knots and read as
+  // a solid inside the piece (Ahmed, 22 Dec). It also sits strictly behind the bead layer and is
+  // closed at both ends, so the inside of the tube can never be seen (D-43).
   const bodyMaterial = new THREE.MeshStandardMaterial({
-    color: 0x2e2a26,
+    color: 0xd9c3a6,
+    roughness: 0.92,
+    metalness: 0,
+    side: THREE.DoubleSide,
+  });
+  // The backing of a hanging piece: the felt the beads are sewn to, cut to the piece's own outline
+  // (one quad per occupied cell), never a rectangle behind it.
+  const backingMaterial = new THREE.MeshStandardMaterial({
+    color: 0xd9c9b2,
     roughness: 0.95,
     metalness: 0,
+    side: THREE.DoubleSide,
   });
   let body: THREE.Mesh | null = null;
   let limb: THREE.Mesh | null = null;
+  let backing: THREE.Mesh | null = null;
+  let mode: ViewMode = 'three';
+  let placementCount = 0;
   // The hanging assembly: the ear, and the hanger the piece swings from.
   let earAssembly: THREE.Group | null = null;
   let hanger: THREE.Group | null = null;
@@ -74,6 +105,7 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     color: 0xc9ab8c,
     roughness: 0.85,
     metalness: 0,
+    side: THREE.DoubleSide,
   });
   // A hanging piece sits on a light, neutral backing: the panel is there to hold the knots, not to be
   // a black slab behind them (the preview should read as a product, not as an editor).
@@ -83,6 +115,28 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     color: 0xb08f74,
     roughness: 0.9,
     metalness: 0,
+  });
+  const conchaMaterial = new THREE.MeshStandardMaterial({
+    color: 0x8a6852,
+    roughness: 0.95,
+    metalness: 0,
+  });
+  // Skin, not plastic: a little sheen and a warm edge are what stop the ear reading as a moulded
+  // shell. Physical material costs more per fragment, but the ear is a few thousand fragments.
+  const skinMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0xd3aa8d,
+    roughness: 0.62,
+    metalness: 0,
+    sheen: 0.6,
+    sheenColor: new THREE.Color(0xffd7c2),
+    sheenRoughness: 0.7,
+    clearcoat: 0.06,
+    clearcoatRoughness: 0.8,
+  });
+  const metalMaterial = new THREE.MeshStandardMaterial({
+    color: 0xd8cfbe,
+    roughness: 0.3,
+    metalness: 0.9,
   });
 
   // A bead, not a donut and not a gem: a lathe profile that is round across and slightly flat along
@@ -123,6 +177,7 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   const scale = new THREE.Vector3();
   const position = new THREE.Vector3();
   const tangent = new THREE.Vector3();
+  const rowAxis = new THREE.Vector3(0, 1, 0);
   const axisZ = new THREE.Vector3(0, 0, 1);
   const colour = new THREE.Color();
   let triangles = 0;
@@ -130,8 +185,12 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   /** Half the model's size in millimetres, per axis: the framing fits both, not a bounding sphere. */
   let fitHalfWidth = 100;
   let fitHalfHeight = 100;
+  /** What the camera looks at: the origin for a band, the ear for a hanging piece. */
+  const target = new THREE.Vector3();
   /** Where the maker is looking from, and how far in. 1 = the whole piece in frame. */
-  const view = { azimuth: 0, elevation: 0.22, zoom: 1 };
+  const view = flat
+    ? { azimuth: 1.15, elevation: 0.04, zoom: 1 }
+    : { azimuth: 0, elevation: 0.22, zoom: 1 };
   const MIN_ZOOM = 0.6;
   const MAX_ZOOM = 4;
 
@@ -150,15 +209,88 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     const distance = Math.max(byHeight, byWidth) / view.zoom;
     const fitRadius = Math.hypot(fitHalfWidth, fitHalfHeight);
     const flatness = Math.cos(view.elevation);
+    // Orbit around the target, not around the origin: a hanging piece is viewed at the ear, which
+    // is 12 cm off the centreline, and orbiting the origin put the camera inside the head.
     camera.position.set(
-      distance * flatness * Math.sin(view.azimuth),
-      distance * Math.sin(view.elevation),
-      distance * flatness * Math.cos(view.azimuth),
+      target.x + distance * flatness * Math.sin(view.azimuth),
+      target.y + distance * Math.sin(view.elevation),
+      target.z + distance * flatness * Math.cos(view.azimuth),
     );
-    camera.lookAt(0, 0, 0);
+    camera.lookAt(target);
     camera.near = Math.max(0.5, distance * 0.04);
     camera.far = distance * 3 + fitRadius * 8;
     camera.updateProjectionMatrix();
+  };
+
+  let head: THREE.Group | null = null;
+  let headRequested = false;
+  /**
+   * The head asset, loaded once and cached in the scene. A missing file is not a crash: the piece
+   * still hangs where the lobe would be, so the preview keeps working and only the body is absent.
+   */
+  const loadHead = (): void => {
+    if (headRequested) return;
+    headRequested = true;
+    new GLTFLoader().load(
+      `${import.meta.env.BASE_URL}${HEAD_URL}`,
+      (gltf) => {
+        const model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const centre = new THREE.Vector3();
+        box.getCenter(centre);
+        model.position.sub(centre);
+        model.scale.setScalar(HEAD_SCALE);
+        model.traverse((child) => {
+          if (child instanceof THREE.Mesh) {
+            child.material = skinMaterial;
+            child.castShadow = false;
+          }
+        });
+        // The head belongs to the model view only: it may arrive while another view is on screen.
+        model.visible = flat && mode === 'three';
+        head = model;
+        group.add(model);
+        applyCamera();
+        renderer.render(scene, camera);
+      },
+      undefined,
+      () => {
+        // No head: the earring still hangs from where the lobe is, on its own.
+      },
+    );
+  };
+
+  /**
+   * The backing of a hanging piece: one quad per occupied cell, so the backing follows the piece's
+   * own outline instead of being a rectangle behind it. `bend` wraps it to the piece's gentle curve,
+   * the same curve the beads take in the wrapped view.
+   */
+  const buildBacking = (bend: number): THREE.Mesh => {
+    // Exactly one cell wide, no margin: the beads draw the outline, the backing only closes the gaps
+    // between them. A margin turned the piece's stepped chart edge into a visible slab.
+    const half = panel.knotMm * 0.4;
+    const points: number[] = [];
+    const put = (x: number, y: number): void => {
+      const angle = bend > 0 ? x / bend : 0;
+      points.push(
+        bend > 0 ? bend * Math.sin(angle) : x,
+        y,
+        (bend > 0 ? bend * (1 - Math.cos(angle)) : 0) - panel.knotMm * 0.75,
+      );
+    };
+    for (const dot of panel.placements) {
+      const y = dot.y - panel.height / 2 - 0.6;
+      put(dot.x - half, y - half);
+      put(dot.x + half, y - half);
+      put(dot.x + half, y + half);
+      put(dot.x - half, y - half);
+      put(dot.x + half, y + half);
+      put(dot.x - half, y + half);
+    }
+    const shape = new THREE.BufferGeometry();
+    shape.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+    shape.computeVertexNormals();
+    return new THREE.Mesh(shape, backingMaterial);
   };
 
   const rebuild = (): void => {
@@ -174,12 +306,24 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       limb.geometry.dispose();
       limb = null;
     }
+    if (backing) {
+      group.remove(backing);
+      backing.geometry.dispose();
+      backing = null;
+    }
     if (knots) {
-      group.remove(knots);
+      // The beads hang off the pivot in the model view, so they are not always a child of the group.
+      knots.parent?.remove(knots);
       knots.dispose();
       knots = null;
     }
-    const placements = flat ? panel.placements : geometry.placements;
+    // Which lattice the beads use: the piece's own shape decides it, never the mode. A hanging piece
+    // is a panel in every view; a band is a band in the wrapped and the model views and lies flat in
+    // the flat view. The bead geometry, the material and the instancing are one set of objects for
+    // all three views, so a view can only change the body under the beads (D-43).
+    const onPlane = flat || mode === 'flat';
+    const placements = onPlane ? panel.placements : geometry.placements;
+    placementCount = placements.length;
     const wantedSegments = beadSegments(placements.length);
     if (knotGeometry.parameters.segments !== wantedSegments) {
       knotGeometry.dispose();
@@ -194,84 +338,86 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       earAssembly = null;
       hanger = null;
     }
-    if (flat) {
-      // An ear in millimetres: a 60 mm shell, a darker bowl and a lobe. The piece hangs from the
-      // lobe at a real attachment point and swings from it.
+    target.set(0, 0, 0);
+    // The head belongs to the model view only: it stays loaded, but it is not in the other views.
+    if (head) head.visible = flat && mode === 'three';
+    if (flat && mode !== 'three') {
+      // A hanging piece away from the head: its own felt backing, cut to the piece's outline, and in
+      // the wrapped view the gentle curve the piece takes as it hangs. No rectangle behind it.
+      backing = buildBacking(mode === 'wrap' ? PANEL_BEND : 0);
+      group.add(backing);
+    } else if (flat) {
+      // The model view: the head, the ear wire and the drop, all at their real sizes (D-42).
       const assembly = new THREE.Group();
-      // The ear is a silhouette, not three balls: primitives read as a bean with wings. A bezier
-      // outline extruded a few millimetres gives the helix a real edge and the lobe its shape, and
-      // the bowl in front of it is what makes it read as an ear and not as a leaf.
-      const outline = new THREE.Shape();
-      outline.moveTo(0, -34);
-      outline.bezierCurveTo(6, -36.5, 10.5, -32, 11.5, -26);
-      outline.bezierCurveTo(13.5, -18, 14, -6, 12, 3);
-      outline.bezierCurveTo(10.5, 13, 6.5, 20.5, 0, 22);
-      outline.bezierCurveTo(-6.5, 23.5, -11, 18, -11, 9);
-      outline.bezierCurveTo(-11, 1, -7.5, -5, -5.5, -11);
-      outline.bezierCurveTo(-3.5, -19, -4, -27, 0, -34);
-      const shell = new THREE.Mesh(
-        new THREE.ExtrudeGeometry(outline, {
-          depth: 5,
-          bevelEnabled: true,
-          bevelSize: 2.4,
-          bevelThickness: 2.4,
-          bevelSegments: 4,
-          curveSegments: 16,
-        }),
-        limbMaterial,
+      const lobeX = HEAD_EAR.x * HEAD_SCALE;
+      const lobeY = HEAD_EAR.y * HEAD_SCALE;
+      const lobeZ = HEAD_EAR.z * HEAD_SCALE;
+      // A fish hook through the lobe: the shank goes up through the piercing, the arc lies against
+      // the lobe's outer face and curls back over it, and the drop hangs from the eye 13 mm below.
+      const hookCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(lobeX + 0.6, lobeY - 13, lobeZ + 0.5),
+        new THREE.Vector3(lobeX + 0.6, lobeY - 9, lobeZ + 0.7),
+        new THREE.Vector3(lobeX + 0.6, lobeY - 5, lobeZ + 0.7),
+        new THREE.Vector3(lobeX + 0.6, lobeY - 1, lobeZ + 0.5),
+        new THREE.Vector3(lobeX + 0.9, lobeY + 2.2, lobeZ - 0.4),
+        new THREE.Vector3(lobeX + 1.4, lobeY + 4.2, lobeZ - 1.8),
+        new THREE.Vector3(lobeX + 1.5, lobeY + 4.6, lobeZ - 3.4),
+        new THREE.Vector3(lobeX + 0.8, lobeY + 3.2, lobeZ - 4.4),
+      ]);
+      const earWire = new THREE.Mesh(
+        new THREE.TubeGeometry(hookCurve, 72, 0.55, 8, false),
+        metalMaterial,
       );
-      shell.position.z = -6;
-      const bowl = new THREE.Mesh(new THREE.SphereGeometry(1, 26, 20), innerEarMaterial);
-      bowl.scale.set(6.6, 11.5, 3.2);
-      bowl.position.set(-1.2, -2.5, 1.4);
-      const concha = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 16), innerEarMaterial);
-      concha.scale.set(3.2, 6.2, 2);
-      concha.position.set(-2.4, -7.5, 2.6);
-      // The ring the piece is threaded through, at the lobe.
-      const hook = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.55, 8, 24), limbMaterial);
-      hook.position.set(0, -33.4, 2.4);
-      assembly.add(shell, bowl, concha, hook);
-      assembly.rotation.y = -0.28;
+      assembly.add(earWire);
       const pivot = new THREE.Group();
-      pivot.position.set(0, -35, 2.4);
-      hanger = pivot;
+      pivot.position.set(lobeX, lobeY - 13, lobeZ);
+      pivot.rotation.y = Math.PI / 2;
+      const swingGroup = new THREE.Group();
+      hanger = swingGroup;
       swing = 0;
       swingSpeed = 0;
       swingClock = 0;
+      pivot.add(swingGroup);
       assembly.add(pivot);
-      // Centre the ear plus the hanging piece on the origin, so the camera's look-at is the middle of
-      // what the maker sees rather than the middle of the ear.
-      const top = 29;
-      const bottom = -35 - 1.5 - panel.height;
-      assembly.position.y = -(top + bottom) / 2;
+      loadHead();
+      const top = pivot.position.y + 34;
+      const bottom = pivot.position.y - 0.6 - panel.height - 8;
+      target.set(pivot.position.x, (top + bottom) / 2, 0);
       earAssembly = assembly;
       group.add(assembly);
-    } else {
-      const bodyGeometry = new THREE.CylinderGeometry(
-        geometry.radius,
-        geometry.radius,
-        geometry.width + geometry.knotMm * 0.6,
-        96,
-        1,
-        true,
+    } else if (mode !== 'flat') {
+      // A band: the surface the knots sit on, strictly behind the bead layer, closed at both ends
+      // and in the colour of the body behind it, so nothing dark shows between the beads.
+      const bandRadius = Math.max(2, geometry.radius - geometry.knotMm * 0.35);
+      body = new THREE.Mesh(
+        new THREE.CylinderGeometry(
+          bandRadius,
+          bandRadius,
+          Math.max(2, geometry.width - geometry.knotMm * 0.25),
+          96,
+          1,
+          false,
+        ),
+        bodyMaterial,
       );
-      body = new THREE.Mesh(bodyGeometry, bodyMaterial);
-      body.rotation.x = Math.PI / 2;
+      // The band's axis is vertical, the same axis the knots are placed around; turning the tube
+      // on its side showed its cap as a disc behind the band.
       group.add(body);
-
-      const girth = girthOf(doc, piece);
-      if (piece.girthMm !== null && girth > 0) {
-        const limbRadius = Math.max(1, girth / (2 * Math.PI) - geometry.knotMm * 0.9);
-        const limbLength = Math.max(
-          geometry.width + 34,
-          CONTEXT_MM[piece.kind] * 2.4,
-          limbRadius * 1.5,
-        );
-        limb = new THREE.Mesh(
-          new THREE.CylinderGeometry(limbRadius, limbRadius, limbLength, 64, 1, true),
-          limbMaterial,
-        );
-        group.add(limb);
+      if (mode === 'three') {
+        const girth = girthOf(doc, piece);
+        if (piece.girthMm !== null && girth > 0) {
+          const limbRadius = Math.max(1, girth / (2 * Math.PI) - geometry.knotMm * 0.9);
+          const limbLength = Math.max(
+            geometry.width + 34,
+            CONTEXT_MM[piece.kind] * 2.4,
+            limbRadius * 1.5,
+          );
+          limb = new THREE.Mesh(
+            new THREE.CylinderGeometry(limbRadius, limbRadius, limbLength, 64, 1, false),
+            limbMaterial,
+          );
+          group.add(limb);
+        }
       }
     }
 
@@ -283,10 +429,19 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       const placement = placements[index];
       if (flat) {
         const dot = placement as { x: number; y: number };
-        // The lattice is centred on its own middle; hang it from the lobe instead: the piece's top
-        // edge sits 3 mm under the attachment point.
-        position.set(dot.x, dot.y - panel.height / 2 - 1.5, 0);
-        quaternion.identity();
+        // The lattice is centred on its own middle; hang it from the lobe instead, so row 0 is the
+        // top row exactly as it is in the chart and the guide.
+        const bend = mode === 'wrap' ? PANEL_BEND : 0;
+        const angle = bend > 0 ? dot.x / bend : 0;
+        position.set(
+          bend > 0 ? bend * Math.sin(angle) : dot.x,
+          dot.y - panel.height / 2 - 0.6,
+          bend > 0 ? bend * (1 - Math.cos(angle)) : 0,
+        );
+        // The same rule as the band: the hole follows the thread. On a woven piece the thread runs
+        // along the row, so the bead is turned a quarter turn and its hole lies across the piece
+        // instead of staring at the camera. On the curved view the row turns with the curve.
+        quaternion.setFromAxisAngle(rowAxis, Math.PI / 2 + angle);
         scale.set(1, 1, 1);
       } else {
         const band = placement as { angle: number; y: number };
@@ -317,7 +472,7 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       // A wire from the hook to the piece's own top row, so a shape with an empty top (a crescent)
       // still reads as attached to the lobe instead of floating under it.
       const highest = panel.placements.reduce((top, dot) => Math.max(top, dot.y), -Infinity);
-      const wireLength = Math.max(0.6, panel.height / 2 - highest + 1.5);
+      const wireLength = Math.max(0.6, panel.height / 2 - highest + 0.6);
       const wire = new THREE.Mesh(
         new THREE.CylinderGeometry(0.45, 0.45, wireLength, 8),
         limbMaterial,
@@ -333,12 +488,24 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     // the moment the model opens, on any screen, and the maker zooms in from there. The radius comes
     // from the piece's own millimetres, so a 17 cm bracelet and a 36 cm choker are both framed.
     const contextMm = CONTEXT_MM[piece.kind];
-    if (flat) {
-      // The ear and the piece that hangs from it, together, at their real sizes.
-      const top = 29;
-      const bottom = -35 - 1.5 - panel.height;
+    if (flat && mode === 'three') {
+      // The drop and the lobe it hangs from, at their real sizes; the head is cropped around them.
+      const top = HEAD_EAR.y * HEAD_SCALE + 34;
+      const bottom = HEAD_EAR.y * HEAD_SCALE - 13 - panel.height - 6;
       fitHalfHeight = (top - bottom) / 2;
-      fitHalfWidth = Math.max(14, panel.width / 2) + 3;
+      fitHalfWidth = Math.max(34, panel.width / 2 + 16);
+    } else if (onPlane) {
+      // Laid flat, or wrapped on its own curve: the frame is the beads' own extent, not the chart's
+      // bounding box, so an empty top row cannot push the piece out of frame.
+      const xs = panel.placements.map((dot) => dot.x);
+      const ys = panel.placements.map((dot) => dot.y);
+      const minX = (xs.length ? Math.min(...xs) : 0) - panel.knotMm;
+      const maxX = (xs.length ? Math.max(...xs) : 0) + panel.knotMm;
+      const minY = (ys.length ? Math.min(...ys) : 0) - panel.knotMm;
+      const maxY = (ys.length ? Math.max(...ys) : 0) + panel.knotMm;
+      fitHalfWidth = Math.max(8, (maxX - minX) / 2) + 5;
+      fitHalfHeight = Math.max(8, (maxY - minY) / 2) + 5;
+      target.set(0, (minY + maxY) / 2 - panel.height / 2 - 0.6, 0);
     } else {
       const girth = girthOf(doc, piece);
       const limbRadius =
@@ -346,8 +513,9 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
           ? Math.max(1, girth / (2 * Math.PI) - geometry.knotMm * 0.9)
           : geometry.radius;
       // The body's own size decides the frame: its radius across and the context span along it.
-      fitHalfWidth = Math.max(geometry.radius, limbRadius) + geometry.knotMm;
-      fitHalfHeight = Math.max(geometry.width, contextMm) / 2;
+      fitHalfWidth = Math.max(geometry.radius, mode === 'three' ? limbRadius : 0) + geometry.knotMm;
+      fitHalfHeight =
+        Math.max(geometry.width, mode === 'three' ? contextMm : 0) / 2 + geometry.knotMm;
     }
     applyCamera();
   };
@@ -381,7 +549,7 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       swingClock = time;
       swingSpeed += -swing * 24 * dt - swingSpeed * 2.2 * dt;
       swing += swingSpeed * dt;
-      hanger.rotation.z = swing;
+      hanger.rotation.x = swing;
     }
     renderer.render(scene, camera);
   };
@@ -507,6 +675,20 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       rebuild();
       renderer.render(scene, camera);
     },
+    setMode(next: ViewMode): void {
+      if (next === mode) return;
+      mode = next;
+      // A flat or wrapped view is looked at face on; the model view keeps the piece's own angle.
+      if (next !== 'three') {
+        view.azimuth = 0;
+        view.elevation = 0.12;
+      } else {
+        view.azimuth = flat ? 1.15 : 0;
+        view.elevation = flat ? 0.04 : 0.22;
+      }
+      rebuild();
+      renderer.render(scene, camera);
+    },
     dispose(): void {
       running = false;
       cancelAnimationFrame(frame);
@@ -517,11 +699,19 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       canvas.removeEventListener('pointercancel', onPointerUp);
       knots?.dispose();
       body?.geometry.dispose();
+      backing?.geometry.dispose();
       earAssembly?.traverse((child) => {
         if (child instanceof THREE.Mesh) child.geometry.dispose();
       });
+      head?.traverse((child) => {
+        if (child instanceof THREE.Mesh) child.geometry.dispose();
+      });
       bodyMaterial.dispose();
+      backingMaterial.dispose();
       innerEarMaterial.dispose();
+      conchaMaterial.dispose();
+      skinMaterial.dispose();
+      metalMaterial.dispose();
       knotMaterial.dispose();
       knotGeometry.dispose();
       renderer.dispose();
@@ -530,7 +720,7 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       return {
         drawCalls: renderer.info.render.calls,
         triangles: Math.round(triangles),
-        knots: geometry.placements.length,
+        knots: placementCount,
       };
     },
   };

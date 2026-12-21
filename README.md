@@ -143,6 +143,9 @@ docs          الخطة، القرارات، نظام التصميم، قائم
 - الكود: MIT — [`LICENSE`](LICENSE).
 - باترونات العرض التجريبية: CC BY 4.0 — [`LICENSE-PATTERNS`](LICENSE-PATTERNS).
 - الاسم والشعار: ملك بنان ستوديو، ومش داخلين في ترخيص الكود.
+- موديل الرأس المستخدم في معاينة الحلق: «Infinite» — مسح رأس ثلاثي الأبعاد لـ Lee Perry-Smith،
+  برخصة CC BY 3.0 Unported، من أمثلة three.js. الملف `public/models/head.glb` ونص الرخصة كامل
+  في `public/models/HEAD-LICENSE.txt`. المصدر: https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/LeePerrySmith
 
 ## من تطوير
 

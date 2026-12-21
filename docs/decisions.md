@@ -218,23 +218,23 @@ commit.
 - **D-40** (2026-12-21, build) — The 3D preview shows a bead, at its real size, on the body it is worn
   on, and the maker moves the camera. Four reports from the phone landed at once and three of them
   had one cause each.
-  *The bead.* It was a torus with a wide hole pointing along the radius, so every bead read as a ring
+  _The bead._ It was a torus with a wide hole pointing along the radius, so every bead read as a ring
   seen face-on, and 8x14 segments made the faces hard triangles. It is now a lathe profile — round
   across, slightly flat along the cord, with a real hole through it — turned so the hole follows the
   cord (the tangent at that point on the band), with the lathe's own smooth normals. Segments come
   from the knot count (18 up to 1,500 knots, 12 above), so a 2,414-knot bracelet draws about 460k
   triangles instead of paying a 145-knot ring's detail 2,414 times.
-  *The frame.* The model is never scaled to fill the frame. The frame is a real span of the body — a
+  _The frame._ The model is never scaled to fill the frame. The frame is a real span of the body — a
   wrist 90 mm, a finger 40, a neck 120-140 — and the camera sits at the distance where that span fits
   the smaller of the two fields of view. A 20 mm band on a 170 mm wrist therefore reads as a thin
   band, which is the whole point; zooming in is the maker's move, not the default's.
-  *The dialog wider than the screen.* `renderer.setSize(w, h, false)` leaves the canvas's CSS size to
+  _The dialog wider than the screen._ `renderer.setSize(w, h, false)` leaves the canvas's CSS size to
   its width/height attributes, which are device pixels: on a 2x phone the canvas was twice the stage,
   clipped to its top-left quarter. That is why the model looked half off-frame and the page grew
   wider than the viewport (Chrome then shrank the whole page). The canvas now gets an explicit CSS
   size, and `.preview__stage--3d` is a 560x420 product frame on a wide screen instead of a 950x320
   letterbox.
-  *The controls.* Two visible zoom buttons beside three angles (front, side, top), because a pinch
+  _The controls._ Two visible zoom buttons beside three angles (front, side, top), because a pinch
   with no button beside it is invisible on a phone; one finger orbits, two fingers pinch, and the
   idle spin is gone so the piece holds the angle the maker chose.
 
@@ -249,3 +249,24 @@ commit.
   attachment and the swing are what the piece needed; the ear itself is a simplified body, not a
   portrait: the bowl is an oval patch and there is no head around it.
 
+## D-42 — رأس ماسح حقيقي بدل الودن المرسومة
+
+الودن المرسومة بالإيد (D-41) ماكانتش مقنعة: ميل الودن، عمق الصدفة، وفصل الشحمة عن الصيوان كلهم كانوا تقدير. بقى الحلق بيتعرض على رأس ماسح حقيقي: «Infinite» — مسح رأس ثلاثي الأبعاد لـ Lee Perry-Smith، برخصة CC BY 3.0 Unported، من أمثلة three.js (`examples/models/gltf/LeePerrySmith/LeePerrySmith.glb`).
+
+- الملف: `public/models/head.glb` — ١٧٬٦٨٤ مثلث، ٤٠٥ كيلوبايت، من غير تكستشرات.
+- نص الرخصة كامل في الريبو جنب الملف: `public/models/HEAD-LICENSE.txt`، والنسبة في الـREADME.
+- المقاس: الرأس ٢٣ سم من الذقن للتاج (وحدة المسح = ٤٦ مم)، والودن ٥٫٨ سم.
+- نقطة التعليق مقاسة من رؤوس الشبكة نفسها: شحمة الودن اليمين عند x ١٫٤٩–١٫٥٧، وأول طرف أمامي عند z ٠٫٤٥، فمكان الخرم (١٫٥٦، ٠٫٧٤، ٠٫٢٦).
+- الخطاف: سلك بيعدّي من الخرم، قوسه على وش الشحمة، والعين على ١٣ مم تحت الخرم، والقطعة بتتعلق من العين وبتتمايل بندول.
+
+اللي لسه مش واقعي: الرأس عيناه مقفولتين وملامحه محايدة (مش بدون ملامح زي ما اتطلب)، والخرم نفسه مش محفور في الشبكة — السلك بيبان داخل في الشحمة وبس.
+
+## D-43 — عرض القطعة: جسم لكل نوع، وخرز واحد للتلات أوضاع
+
+العيوب اللي أحمد لقطها (٢٢ ديسمبر): جسم أسود بيبان بين الخرز، الحلق على مستطيل، و«لف الحلق» بيلف على نفس أسطوانة السوار.
+
+- الجسم بقى حسب نوع القطعة: رسغ للسوار، صباع للخاتم، رقبة للتشوكر والعقد، رأس وودن للحلق. الجدول الملزم في `docs/presentation.md` والمصدر الوحيد في `src/render/presentation.ts`.
+- جسم السوار بقى أسطوانة مقفولة بلون الجسم اللي وراها (مش أسود) وقاعدتها جوّه طبقة الخرز، فمفيش جسم داخلي بيبان من بره.
+- الحلق: بانل (فيلت) مقصوص على حدود الخلايا المشغولة — مش مستطيل — وفي وضع اللف بينحني انحناء خفيف على مقاس القطعة بدل الأسطوانة.
+- التلات أوضاع بقت كلها مشهد WebGL واحد: نفس `InstancedMesh` ونفس هندسة الخرزة ونفس المادة. الوضع بيغيّر الجسم اللي تحت الخرز بس. شبكة المربعات الملونة (رسم 2D) فضلت كاحتياطي للأجهزة اللي مالهاش WebGL2، مش كواحد من التلاتة.
+- المحرر بيرسم أزرار الأوضاع من `presentationOf(doc).modes`، فالنوع اللي ما عرّفش وضع مش بيظهره.

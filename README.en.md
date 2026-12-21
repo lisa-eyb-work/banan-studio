@@ -152,6 +152,9 @@ export one as a file and import it on another device.
 - Code: MIT — [`LICENSE`](LICENSE).
 - Demo patterns: CC BY 4.0 — [`LICENSE-PATTERNS`](LICENSE-PATTERNS).
 - The name and the logo belong to Banan Studio and are not part of the code licence.
+- The head used in the earring preview: "Infinite", a 3D head scan by Lee Perry-Smith, licensed
+  under CC BY 3.0 Unported, from the three.js examples. File `public/models/head.glb`, full licence
+  text in `public/models/HEAD-LICENSE.txt`. Source: https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/LeePerrySmith
 
 ## Built by
 

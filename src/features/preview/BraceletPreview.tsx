@@ -5,11 +5,10 @@ import { craftOf } from '../../core/model/document';
 import { summariseKnots } from '../../core/model/knots';
 import { paintBracelet } from '../../render/bracelet-preview';
 import { kindOf } from '../../render/three/piece';
+import { presentationOf, type ViewMode } from '../../render/presentation';
 import { supportsWebGL2 } from '../../render/three/support';
 import { t } from '../../lib/i18n';
 import { Num } from '../../ui/Num';
-
-type ViewMode = 'cylinder' | 'flat' | 'three';
 
 /** Its own chunk: nothing in it is downloaded until the maker opens the 3D view. */
 const Preview3D = lazy(() =>
@@ -34,14 +33,15 @@ export function BraceletPreview({ onClose }: { onClose: () => void }): ReactElem
   const doc = documentStore.doc;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
-  // The cylinder now fits itself to both axes, so it is the honest default on every screen;
-  // the flat strip stays one tap away as the fallback Ahmed asked for.
-  const [mode, setMode] = useState<ViewMode>('cylinder');
+  // The three views are one WebGL scene with the same instanced beads; the view only changes the
+  // body under them. Every kind declares its own three in the presentation spec, and the editor
+  // shows only the modes that kind defines (D-43, docs/presentation.md).
+  const [mode, setMode] = useState<ViewMode>('three');
   const [slow3d, setSlow3d] = useState(false);
   const kind = kindOf(doc);
-  // Every kind now has an honest model: a band for the pieces that wrap a body, a flat panel for a
-  // hanging one (D-37).
+  const presentation = presentationOf(doc);
   const [has3d] = useState(threeAvailable);
+  const activeMode: ViewMode = presentation.modes.includes(mode) ? mode : presentation.modes[0];
   const title = t(`preview.title.${kind}` as 'preview.title');
   const worn = t(`preview.worn.${kind}` as 'preview.title');
   const wrap = t(`preview.wrap.${kind}` as 'preview.title');
@@ -65,14 +65,14 @@ export function BraceletPreview({ onClose }: { onClose: () => void }): ReactElem
     paintBracelet(context, doc, {
       width,
       height,
-      flat: mode === 'flat',
+      flat: activeMode === 'flat',
       spread: 0.85,
-      padding: mode === 'flat' ? 12 : 12,
+      padding: 12,
       background: '#FBF7EE',
-      rims: mode === 'cylinder',
+      rims: activeMode !== 'flat',
       rowLines: false,
     });
-  }, [doc, mode, version]);
+  }, [doc, activeMode, version]);
 
   return (
     <div className="preview" role="dialog" aria-modal="true" aria-label={title}>
@@ -90,7 +90,7 @@ export function BraceletPreview({ onClose }: { onClose: () => void }): ReactElem
           </button>
         </header>
 
-        {mode === 'three' && has3d ? (
+        {has3d ? (
           <Suspense
             fallback={
               <div className="preview__stage preview__stage--fallback">
@@ -99,9 +99,9 @@ export function BraceletPreview({ onClose }: { onClose: () => void }): ReactElem
             }
           >
             <Preview3D
+              mode={activeMode}
               onSlow={() => {
                 setSlow3d(true);
-                setMode('cylinder');
               }}
             />
           </Suspense>
@@ -112,29 +112,16 @@ export function BraceletPreview({ onClose }: { onClose: () => void }): ReactElem
         )}
 
         <div className="preview__controls">
-          <button
-            type="button"
-            className={`chip${mode === 'cylinder' ? ' chip--active' : ''}`}
-            onClick={() => setMode('cylinder')}
-          >
-            {wrap}
-          </button>
-          <button
-            type="button"
-            className={`chip${mode === 'flat' ? ' chip--active' : ''}`}
-            onClick={() => setMode('flat')}
-          >
-            {t('preview.flat')}
-          </button>
-          {has3d ? (
+          {presentation.modes.map((entry) => (
             <button
+              key={entry}
               type="button"
-              className={`chip${mode === 'three' ? ' chip--active' : ''}`}
-              onClick={() => setMode('three')}
+              className={`chip${activeMode === entry ? ' chip--active' : ''}`}
+              onClick={() => setMode(entry)}
             >
-              {t('preview.three')}
+              {entry === 'wrap' ? wrap : entry === 'flat' ? t('preview.flat') : t('preview.three')}
             </button>
-          ) : null}
+          ))}
         </div>
 
         <dl className="preview__facts">

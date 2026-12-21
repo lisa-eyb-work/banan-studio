@@ -85,7 +85,7 @@ export const en: Record<MessageKey, string> = {
   'preview.wrap.choker': 'Wrap it on a neck',
   'preview.wrap.necklace': 'Wrap it on a neck',
   'preview.wrap.ring': 'Wrap it on a finger',
-  'preview.wrap.earring': 'Hang it on an ear',
+  'preview.wrap.earring': 'Piece curve',
   'preview.three': '3D model',
   'preview.threeLoading': 'Building the model…',
   'preview.threeUnsupported': 'This browser has no WebGL2, so the 2D preview is what you get.',

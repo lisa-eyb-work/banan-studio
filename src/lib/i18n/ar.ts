@@ -85,7 +85,7 @@ export const ar = {
   'preview.wrap.choker': 'لفّ على التشوكر',
   'preview.wrap.necklace': 'لفّ على العقد',
   'preview.wrap.ring': 'لفّ على الخاتم',
-  'preview.wrap.earring': 'لفّ على الحلق',
+  'preview.wrap.earring': 'انحناء القطعة',
   'preview.three': 'مجسّم 3D',
   'preview.threeLoading': 'بنجهّز المجسّم…',
   'preview.threeUnsupported': 'المتصفح ده مش بيدعم WebGL2، فالمعاينة 2D هي المتاحة.',
