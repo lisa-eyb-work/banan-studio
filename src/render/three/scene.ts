@@ -46,6 +46,13 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   let body: THREE.Mesh | null = null;
   let limb: THREE.Mesh | null = null;
   const limbMaterial = new THREE.MeshStandardMaterial({ color: 0xc9ab8c, roughness: 0.85, metalness: 0 });
+  // A hanging piece sits on a light, neutral backing: the panel is there to hold the knots, not to be
+  // a black slab behind them (the preview should read as a product, not as an editor).
+  const panelMaterial = new THREE.MeshStandardMaterial({
+    color: 0xfaf5ec,
+    roughness: 0.95,
+    metalness: 0,
+  });
 
   const knotGeometry = new THREE.TorusGeometry(0.86, 0.52, 8, 14);
   const knotMaterial = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.05 });
@@ -86,10 +93,10 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     if (flat) {
       // A hanging piece is a flat panel: a thin backing with the knots laid on it, no limb.
       body = new THREE.Mesh(
-        new THREE.BoxGeometry(panel.width + panel.knotMm, panel.height + panel.knotMm, panel.knotMm * 0.8),
-        bodyMaterial,
+        new THREE.BoxGeometry(panel.width + panel.knotMm * 1.2, panel.height + panel.knotMm * 1.2, panel.knotMm * 0.45),
+        panelMaterial,
       );
-      body.position.set(0, 0, -panel.knotMm * 0.6);
+      body.position.set(0, 0, -panel.knotMm * 0.5);
       group.add(body);
     } else {
       const bodyGeometry = new THREE.CylinderGeometry(
@@ -156,10 +163,10 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     // Frame the piece itself: a 22 mm choker on a 340 mm neck must not shrink to a thread, and a
     // flat earring is framed by its own panel.
     const span = flat
-      ? Math.max(panel.width, panel.height) * 1.6
+      ? Math.max(panel.width, panel.height) * 1.15
       : Math.max(geometry.width * 2.6, geometry.radius * 1.25);
     if (flat) {
-      camera.position.set(0, 0, span * 1.9);
+      camera.position.set(0, 0, span * 1.75);
     } else {
       camera.position.set(0, span * 0.45, span * 2.0);
     }
@@ -214,7 +221,9 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   // on a phone and on a desktop; the idle spin stops while a finger is down so the piece holds still.
   let dragging = false;
   let lastX = 0;
-  let idleSpin = !reduceMotion;
+  // A flat piece starts straight on and stays there until a finger turns it: a product shot, not a
+  // spinning turntable. A band keeps its slow idle turn.
+  let idleSpin = !reduceMotion && !flat;
   const onPointerDown = (event: PointerEvent): void => {
     dragging = true;
     lastX = event.clientX;
@@ -269,6 +278,7 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       knots?.dispose();
       body?.geometry.dispose();
       bodyMaterial.dispose();
+      panelMaterial.dispose();
       knotMaterial.dispose();
       knotGeometry.dispose();
       renderer.dispose();
