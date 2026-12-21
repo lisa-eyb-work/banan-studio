@@ -8,6 +8,7 @@ import chevronFile from './banan-earring-chevron.json';
 import wideBraceletFile from './banan-bracelet-wide.json';
 import necklaceFile from './banan-necklace-pendant.json';
 import ringFile from './banan-ring-band.json';
+import fringeFile from './banan-bracelet-fringe.json';
 
 /**
  * The catalogue the app opens with: a finished piece (coloured) and the same size as an empty
@@ -77,6 +78,14 @@ export const PRODUCTS: Product[] = [
     kindAr: 'خاتم',
     stitchAr: 'peyote',
     document: load(ringFile),
+  },
+  {
+    id: 'banan-bracelet-fringe',
+    nameAr: 'إسورة بشراشيب',
+    nameEn: 'Fringe bracelet',
+    kindAr: 'إسورة',
+    stitchAr: 'peyote',
+    document: load(fringeFile),
   },
   {
     id: 'banan-choker-medallion',
