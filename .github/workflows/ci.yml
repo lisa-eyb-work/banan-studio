@@ -22,6 +22,12 @@ jobs:
       - name: Security gates
         run: |
           npm audit --omit=dev --audit-level=moderate
-          if grep -rIl --include='*.js' --include='*.css' --include='*.html' -E 'https?://[a-z0-9.-]+' dist/assets dist/index.html 2>/dev/null | grep -v 'www.w3.org'; then
-            echo 'External URL found in the bundle'; exit 1
+          # The rule is "no network at runtime", not "no text that looks like a URL". The only
+          # external strings allowed in the bundle are the maker and product links a person can
+          # click (an anchor is a navigation, not a request the app makes) and the SVG namespace.
+          ALLOWED='eybtech\.com|facebook\.com/share|github\.com/lisa-eyb-work/banan-studio|www\.w3\.org'
+          FOUND=$(grep -rIohE 'https?://[a-zA-Z0-9.-]+' dist/assets dist/index.html 2>/dev/null | sort -u | grep -vE "$ALLOWED" || true)
+          if [ -n "$FOUND" ]; then
+            echo "Unexpected external URL in the bundle:"; echo "$FOUND"; exit 1
           fi
+          echo "bundle URL check: only allowlisted links present"
