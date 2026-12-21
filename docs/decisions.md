@@ -58,3 +58,8 @@ commit.
   in the order the hands tie them, not by thread index; a row's direction and knot kind come from
   the pattern, never from the guide; an undecided knot is shown as a gap («خانة فاضية»), never as a
   colour; and marking a row done is an undoable command that is saved with the project.
+- **D-19** (2026-12-21, Ahmed) — In the guide, the direction is words only, never an arrow: an
+  arrow beside RTL text can point against the words, and people follow the arrow. The start of the
+  row is marked on the first knot («البداية») instead. Every knot of the row is visible at once (the
+  strip wraps); no horizontal scroller with cut-off ends. The row also shows how many threads it
+  needs, so the maker lays them out before starting.

@@ -13,6 +13,8 @@ export const en: Record<MessageKey, string> = {
   'guide.done': 'Row done',
   'guide.gap': 'empty slot',
   'guide.gaps': 'Empty slots in this row:',
+  'guide.start': 'Start',
+  'guide.threads': 'Threads in row',
   'guide.colourChange': 'The working thread changes here',
   'shell.more': 'More',
   'shell.export': 'Export',

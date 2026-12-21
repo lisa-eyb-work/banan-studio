@@ -58,7 +58,9 @@ export function GuideScreen({ onClose }: GuideScreenProps): ReactElement {
           </strong>
           <span className="guide__chip">
             {guide.direction === 'ltr' ? t('knots.ltr') : t('knots.rtl')}
-            <span aria-hidden="true"> {guide.direction === 'ltr' ? '→' : '←'}</span>
+          </span>
+          <span className="guide__chip">
+            {t('guide.threads')} <Num value={guide.threads} numerals={doc.numerals} />
           </span>
           <span className="guide__chip">
             {guide.knots[0]?.kind === 'backward' ? t('knots.backward') : t('knots.forward')}
@@ -86,6 +88,7 @@ export function GuideScreen({ onClose }: GuideScreenProps): ReactElement {
               <span className="guide__knotNum">
                 <Num value={position + 1} numerals={doc.numerals} />
               </span>
+              {position === 0 ? <span className="guide__start">{t('guide.start')}</span> : null}
               {knot.colourChange ? (
                 <span className="guide__change" aria-hidden="true">
                   ↻

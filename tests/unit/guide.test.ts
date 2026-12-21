@@ -46,6 +46,14 @@ describe('row guide', () => {
     expect(guide.gaps).toBe(1);
   });
 
+  it('counts the threads a row needs, ignoring undecided knots', () => {
+    const pattern = doc(5, 4);
+    pattern.cells.set([1, 1, EMPTY, 0], 0);
+    expect(rowGuide(pattern, 0).threads).toBe(2);
+    pattern.cells.fill(EMPTY);
+    expect(rowGuide(pattern, 0).threads).toBe(0);
+  });
+
   it('marks the knot where the working thread changes', () => {
     const pattern = doc(5, 4);
     pattern.cells.set([1, 1, 0, 0], 0);

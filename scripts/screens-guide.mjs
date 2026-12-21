@@ -42,6 +42,22 @@ async function shoot(width, height, dpr, file, mobile) {
   });
   await new Promise((r) => setTimeout(r, 600));
   await page.screenshot({ path: file });
+  const strip = await page.evaluate(() => {
+    const el = document.querySelector('.guide__strip');
+    const rect = el?.getBoundingClientRect();
+    return rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
+  });
+  if (strip) {
+    await page.screenshot({
+      path: file.replace('.png', '-strip.png'),
+      clip: {
+        x: Math.max(0, strip.x - 10),
+        y: Math.max(0, strip.y - 16),
+        width: Math.min(strip.width + 20, width - Math.max(0, strip.x - 10)),
+        height: strip.height + 32,
+      },
+    });
+  }
   await page.close();
   console.log(file);
 }

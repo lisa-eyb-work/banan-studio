@@ -33,6 +33,8 @@ export interface RowGuide {
   knots: GuideKnot[];
   /** Knots still undecided in this row. A gap is "not decided yet", never a colour. */
   gaps: number;
+  /** Distinct threads this row needs, so the maker can lay them out before starting. */
+  threads: number;
   complete: boolean;
 }
 
@@ -40,11 +42,13 @@ export function rowGuide(doc: PatternDocument, row: number): RowGuide {
   const safeRow = Math.min(Math.max(0, Math.trunc(row)), Math.max(0, doc.height - 1));
   const direction = knotRowDirection(doc, safeRow);
   const knots: GuideKnot[] = [];
+  const used = new Set<number>();
   let gaps = 0;
   for (let col = 0; col < Math.max(0, doc.width - 1); col += 1) {
     const value = doc.cells[safeRow * doc.width + col];
     const entry = value === EMPTY ? null : (doc.palette[value] ?? null);
     if (value === EMPTY) gaps += 1;
+    else used.add(value);
     knots.push({
       col,
       position: 0,
@@ -66,6 +70,7 @@ export function rowGuide(doc: PatternDocument, row: number): RowGuide {
     direction,
     knots,
     gaps,
+    threads: used.size,
     complete: doc.progress.rows[safeRow] === 1,
   };
 }

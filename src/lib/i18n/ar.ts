@@ -14,6 +14,8 @@ export const ar = {
   'guide.done': 'خلّصت الصف',
   'guide.gap': 'خانة فاضية',
   'guide.gaps': 'خانات فاضية في الصف:',
+  'guide.start': 'البداية',
+  'guide.threads': 'خيوط الصف',
   'guide.colourChange': 'هنا يتغيّر الخيط الشغّال',
   'shell.more': 'المزيد',
   'shell.export': 'تصدير',

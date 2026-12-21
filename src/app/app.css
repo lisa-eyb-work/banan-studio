@@ -1400,10 +1400,9 @@
 
 .guide__strip {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
-  overflow-x: auto;
-  padding-block-end: var(--space-2);
-  scrollbar-width: thin;
+  padding-block-end: var(--space-1);
 }
 
 .guide__knot {
@@ -1448,6 +1447,18 @@
   font-size: 11px;
   color: var(--color-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.guide__start {
+  position: absolute;
+  inset-block-end: -9px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-primary-strong);
+  color: #fff;
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
 }
 
 .guide__change {
