@@ -1,4 +1,4 @@
-/* global document, window */
+/* global document */
 import { spawn } from 'node:child_process';
 import puppeteer from 'puppeteer-core';
 const PORT = 4258;
