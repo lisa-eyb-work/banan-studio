@@ -76,3 +76,11 @@ commit.
   xref offsets, JPEG integrity, page size). Headless Chrome drops blob downloads in this sandbox, so
   the automated check reads the built bytes out of the page and validates them with poppler; the
   download path itself is the same one the PNG export uses.
+
+22. **PDF layout, second pass (supersedes the page order in D-21).** The first export had three
+    sparse pages. Now the thread legend sits under the chart on page 1, so the person at the table
+    reads pattern and colours without turning a page; page 2 is the details page (purpose, size,
+    knot count, colour share as a percentage with a bar per colour, care, making tips, notes lines);
+    page 3 is the product card with a chart thumbnail, the facts, colour chips and notes lines.
+    Numbers stay Arabic-Indic, so print legibility is checked by rendering the PDF to images at
+    190 dpi and reading them, not by reading the code.

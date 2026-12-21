@@ -66,8 +66,8 @@ function line(
 }
 
 /**
- * The chart page: the pattern, scaled to fit an A4 page with a header. A page sized to the image
- * would be a 200 px sliver that no printer handles well.
+ * Page 1: the chart, and the thread legend underneath it on the same page, so the person at the
+ * table reads the pattern and its colours without turning a page.
  */
 async function chartPage(doc: PatternDocument): Promise<PdfImagePage> {
   const size = imageSize(doc, IMAGE_DEFAULTS);
@@ -76,7 +76,7 @@ async function chartPage(doc: PatternDocument): Promise<PdfImagePage> {
 
   const { canvas, context } = canvasOf(PAGE_WIDTH, PAGE_HEIGHT);
   page(context);
-  let y = heading(context, doc.name, 120);
+  let y = heading(context, doc.name, 110);
   y = line(
     context,
     `${t('pdf.chart')}  ·  ${formatInt(doc.width, doc.numerals)} × ${formatInt(doc.height, doc.numerals)}`,
@@ -84,7 +84,13 @@ async function chartPage(doc: PatternDocument): Promise<PdfImagePage> {
     { size: 26, colour: MUTED },
   );
 
-  const box = { x: 90, y: y + 40, width: PAGE_WIDTH - 180, height: PAGE_HEIGHT - y - 220 };
+  const legendHeight = 360;
+  const box = {
+    x: 90,
+    y: y + 30,
+    width: PAGE_WIDTH - 180,
+    height: PAGE_HEIGHT - y - legendHeight - 150,
+  };
   const scale = Math.min(box.width / size.width, box.height / size.height);
   const drawWidth = size.width * scale;
   const drawHeight = size.height * scale;
@@ -95,79 +101,190 @@ async function chartPage(doc: PatternDocument): Promise<PdfImagePage> {
     drawWidth,
     drawHeight,
   );
+
+  // Legend: the colours the chart uses, in the same order as the palette.
+  const counts = countColours(doc);
+  let legendY = PAGE_HEIGHT - legendHeight + 20;
+  context.strokeStyle = BORDER;
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(90, legendY - 34);
+  context.lineTo(PAGE_WIDTH - 90, legendY - 34);
+  context.stroke();
+  context.font = `600 26px ${FONT}`;
+  context.fillStyle = MUTED;
+  context.fillText(t('pdf.threads'), PAGE_WIDTH - 90, legendY);
+  legendY += 46;
+
+  const COLOUR_RIGHT = PAGE_WIDTH - 90;
+  const NAME_RIGHT = COLOUR_RIGHT - 90;
+  const CODE_RIGHT = NAME_RIGHT - 470;
+  const COUNT_RIGHT = CODE_RIGHT - 190;
+  doc.palette.forEach((entry, index) => {
+    const count = counts.get(index) ?? 0;
+    if (count === 0) return;
+    context.fillStyle = entry.hex;
+    context.fillRect(COLOUR_RIGHT - 56, legendY - 32, 56, 40);
+    context.strokeStyle = BORDER;
+    context.lineWidth = 2;
+    context.strokeRect(COLOUR_RIGHT - 56, legendY - 32, 56, 40);
+    context.font = `600 30px ${FONT}`;
+    context.fillStyle = INK;
+    context.fillText(entry.name, NAME_RIGHT, legendY);
+    context.font = `400 28px ${FONT}`;
+    context.fillStyle = MUTED;
+    context.fillText(entry.code.trim() === '' ? '—' : entry.code, CODE_RIGHT, legendY);
+    context.fillStyle = INK;
+    context.fillText(formatInt(count, doc.numerals), COUNT_RIGHT, legendY);
+    legendY += 66;
+  });
   return toJpeg(canvas);
 }
 
-/** The threads page: every colour with its verified code and how many knots it uses. */
-async function threadsPage(doc: PatternDocument): Promise<PdfImagePage> {
-  const { canvas, context } = canvasOf(PAGE_WIDTH, PAGE_HEIGHT);
-  page(context);
-  let y = heading(context, `${doc.name} — ${t('pdf.threads')}`, 120);
-  y = line(context, t('pdf.threadsHint'), y, { size: 24, colour: MUTED });
-
+function countColours(doc: PatternDocument): Map<number, number> {
   const counts = new Map<number, number>();
   for (let index = 0; index < doc.cells.length; index += 1) {
     const value = doc.cells[index];
     if (value === EMPTY) continue;
     counts.set(value, (counts.get(value) ?? 0) + 1);
   }
-
-  // Four columns, each right-aligned at its own edge so the RTL text stays on a line.
-  const COLOUR_RIGHT = PAGE_WIDTH - 90;
-  const NAME_RIGHT = COLOUR_RIGHT - 90;
-  const CODE_RIGHT = NAME_RIGHT - 520;
-  const COUNT_RIGHT = CODE_RIGHT - 200;
-
-  context.font = `600 24px ${FONT}`;
-  context.fillStyle = MUTED;
-  context.fillText(t('pdf.colour'), COLOUR_RIGHT, y);
-  context.fillText(t('pdf.name'), NAME_RIGHT, y);
-  context.fillText(t('pdf.code'), CODE_RIGHT, y);
-  context.fillText(t('pdf.count'), COUNT_RIGHT, y);
-  y += 40;
-  context.strokeStyle = BORDER;
-  context.lineWidth = 2;
-  context.beginPath();
-  context.moveTo(COUNT_RIGHT - 120, y - 26);
-  context.lineTo(COLOUR_RIGHT, y - 26);
-  context.stroke();
-
-  doc.palette.forEach((entry, index) => {
-    const count = counts.get(index) ?? 0;
-    if (count === 0) return;
-    context.fillStyle = entry.hex;
-    context.fillRect(COLOUR_RIGHT - 56, y - 34, 56, 40);
-    context.strokeStyle = BORDER;
-    context.lineWidth = 2;
-    context.strokeRect(COLOUR_RIGHT - 56, y - 34, 56, 40);
-    context.font = `600 28px ${FONT}`;
-    context.fillStyle = INK;
-    context.fillText(entry.name, NAME_RIGHT, y);
-    context.font = `400 26px ${FONT}`;
-    context.fillStyle = MUTED;
-    context.fillText(entry.code.trim() === '' ? '—' : entry.code, CODE_RIGHT, y);
-    context.fillStyle = INK;
-    context.fillText(formatInt(count, doc.numerals), COUNT_RIGHT, y);
-    y += 62;
-  });
-  return toJpeg(canvas);
+  return counts;
 }
 
-/** The product card: what the buyer gets, in one page they can print or attach to a listing. */
-async function cardPage(doc: PatternDocument): Promise<PdfImagePage> {
+/**
+ * Page 2: the details a buyer or a maker asks about — size, how the colours split, and how to care
+ * for the finished piece.
+ */
+async function detailsPage(doc: PatternDocument): Promise<PdfImagePage> {
   const { canvas, context } = canvasOf(PAGE_WIDTH, PAGE_HEIGHT);
   page(context);
   const summary = summariseKnots(doc);
-  let y = 220;
-  context.font = `700 56px ${FONT}`;
+  const counts = countColours(doc);
+  const right = PAGE_WIDTH - 90;
+  let y = heading(context, `${doc.name} — ${t('pdf.details')}`, 140);
+
+  y = line(context, t('pdf.purpose'), y + 6, { size: 26, colour: MUTED });
+  y = line(context, t('pdf.purposeValue'), y + 4, { size: 32 });
+  y += 34;
+
+  const facts: Array<[string, string]> = [
+    [
+      t('pdf.size'),
+      `${formatInt(doc.width, doc.numerals)} × ${formatInt(doc.height, doc.numerals)}`,
+    ],
+    [t('preview.knots'), formatInt(summary.knots, doc.numerals)],
+    [t('knots.threads'), formatInt(summary.threadsUsed, doc.numerals)],
+    [t('knots.colours'), formatInt(summary.coloursInPalette, doc.numerals)],
+  ];
+  for (const [label, value] of facts) {
+    context.font = `400 28px ${FONT}`;
+    context.fillStyle = MUTED;
+    context.fillText(label, right, y);
+    context.font = `600 30px ${FONT}`;
+    context.fillStyle = INK;
+    context.fillText(value, right - 260, y);
+    y += 50;
+  }
+
+  y = divider(context, y + 26);
+  y = line(context, t('pdf.share'), y + 8, { size: 30, weight: '600' });
+  const total = Math.max(1, summary.tied);
+  const barRight = right - 470;
+  const barLeft = 120;
+  doc.palette.forEach((entry, index) => {
+    const count = counts.get(index) ?? 0;
+    if (count === 0) return;
+    const share = count / total;
+    context.font = `600 30px ${FONT}`;
+    context.fillStyle = INK;
+    context.fillText(entry.name, right, y);
+    context.font = `400 26px ${FONT}`;
+    context.fillStyle = MUTED;
+    context.fillText(entry.code.trim() === '' ? '—' : entry.code, right - 300, y);
+    context.fillStyle = INK;
+    context.fillText(`${formatInt(Math.round(share * 100), doc.numerals)}%`, right - 400, y);
+    context.fillStyle = entry.hex;
+    const width = (barRight - barLeft) * share;
+    context.fillRect(barRight - width, y + 18, Math.max(8, width), 20);
+    context.strokeStyle = MUTED;
+    context.lineWidth = 1.5;
+    context.strokeRect(barRight - width, y + 18, Math.max(8, width), 20);
+    context.strokeStyle = BORDER;
+    context.lineWidth = 2;
+    context.strokeRect(barLeft, y + 18, barRight - barLeft, 20);
+    y += 96;
+  });
+
+  y = divider(context, y + 6);
+  y = line(context, t('pdf.care'), y + 8, { size: 30, weight: '600' });
+  for (const rule of [t('pdf.care1'), t('pdf.care2'), t('pdf.care3')]) {
+    y = line(context, `• ${rule}`, y, { size: 28, colour: MUTED });
+  }
+
+  y = divider(context, y + 18);
+  y = line(context, t('pdf.tips'), y + 8, { size: 30, weight: '600' });
+  for (const tip of [t('pdf.tip1'), t('pdf.tip2'), t('pdf.tip3')]) {
+    y = line(context, `• ${tip}`, y, { size: 28, colour: MUTED });
+  }
+
+  y = divider(context, y + 18);
+  y = line(context, t('pdf.notes'), y + 8, { size: 30, weight: '600' });
+  context.strokeStyle = BORDER;
+  context.lineWidth = 1.5;
+  for (let index = 0; index < 3; index += 1) {
+    const ruleY = y + index * 46 + 16;
+    context.beginPath();
+    context.moveTo(90, ruleY);
+    context.lineTo(right, ruleY);
+    context.stroke();
+  }
+
+  context.font = `400 22px ${FONT}`;
+  context.fillStyle = MUTED;
+  context.fillText(`${t('pdf.reference')}: ${doc.id}`, right, PAGE_HEIGHT - 110);
+  return toJpeg(canvas);
+}
+
+function divider(context: CanvasRenderingContext2D, y: number): number {
+  context.strokeStyle = BORDER;
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(90, y);
+  context.lineTo(PAGE_WIDTH - 90, y);
+  context.stroke();
+  return y + 44;
+}
+
+/** Page 3: the card that goes with the finished piece, or into a listing. */
+async function cardPage(doc: PatternDocument): Promise<PdfImagePage> {
+  const size = imageSize(doc, IMAGE_DEFAULTS);
+  const source = canvasOf(size.width, size.height);
+  paintPattern(source.context, doc, IMAGE_DEFAULTS);
+
+  const { canvas, context } = canvasOf(PAGE_WIDTH, PAGE_HEIGHT);
+  page(context);
+  const summary = summariseKnots(doc);
+  const right = PAGE_WIDTH - 140;
+
+  context.strokeStyle = BORDER;
+  context.lineWidth = 3;
+  context.strokeRect(90, 120, PAGE_WIDTH - 180, PAGE_HEIGHT - 260);
+
+  let y = 250;
+  context.font = `700 64px ${FONT}`;
   context.fillStyle = INK;
-  context.fillText(doc.name, PAGE_WIDTH - 90, y);
-  y += 60;
+  context.fillText(doc.name, right, y);
+  y += 56;
   context.font = `400 30px ${FONT}`;
   context.fillStyle = MUTED;
-  context.fillText(t('preview.title'), PAGE_WIDTH - 90, y);
-  y += 90;
+  context.fillText(t('pdf.cardSubtitle'), right, y);
 
+  // A small chart beside the facts so the card identifies the piece at a glance.
+  const thumbWidth = 240;
+  const thumbHeight = (thumbWidth * size.height) / size.width;
+  context.drawImage(source.canvas, 150, 210, thumbWidth, Math.min(thumbHeight, 700));
+
+  y += 90;
   const facts: Array<[string, string]> = [
     [
       t('preview.knots'),
@@ -175,32 +292,73 @@ async function cardPage(doc: PatternDocument): Promise<PdfImagePage> {
     ],
     [t('knots.threads'), formatInt(summary.threadsUsed, doc.numerals)],
     [t('knots.colours'), formatInt(summary.coloursInPalette, doc.numerals)],
+    [t('pdf.size'), t('pdf.sizeValue')],
     [t('pdf.includes'), t('pdf.includesValue')],
+    [t('pdf.careShort'), t('pdf.careShortValue')],
   ];
   for (const [label, value] of facts) {
-    context.font = `400 26px ${FONT}`;
+    context.font = `400 28px ${FONT}`;
     context.fillStyle = MUTED;
-    context.fillText(label, PAGE_WIDTH - 90, y);
+    context.fillText(label, right, y);
     context.font = `600 30px ${FONT}`;
     context.fillStyle = INK;
-    context.fillText(value, PAGE_WIDTH - 460, y);
-    y += 56;
+    context.fillText(value, right - 300, y);
+    y += 64;
+  }
+
+  // Colour chips: the exact shades that make this piece.
+  y += 60;
+  context.font = `600 30px ${FONT}`;
+  context.fillStyle = INK;
+  context.fillText(t('knots.colours'), right, y);
+  y += 40;
+  let chipX = right;
+  for (const entry of doc.palette) {
+    context.fillStyle = entry.hex;
+    context.fillRect(chipX - 60, y - 30, 60, 46);
+    context.strokeStyle = BORDER;
+    context.lineWidth = 2;
+    context.strokeRect(chipX - 60, y - 30, 60, 46);
+    context.font = `400 24px ${FONT}`;
+    context.fillStyle = MUTED;
+    context.fillText(entry.name, chipX - 80, y);
+    chipX -= 40 + context.measureText(entry.name).width + 50;
+  }
+
+  y += 100;
+  context.font = `400 26px ${FONT}`;
+  context.fillStyle = MUTED;
+  context.fillText(t('pdf.cardNote'), right, y);
+
+  // Room to write the owner's name and the date by hand.
+  y += 90;
+  context.font = `600 30px ${FONT}`;
+  context.fillStyle = INK;
+  context.fillText(t('pdf.notes'), right, y);
+  context.strokeStyle = BORDER;
+  context.lineWidth = 1.5;
+  for (let index = 0; index < 4; index += 1) {
+    const ruleY = y + index * 60 + 30;
+    context.beginPath();
+    context.moveTo(150, ruleY);
+    context.lineTo(right, ruleY);
+    context.stroke();
   }
 
   context.strokeStyle = BORDER;
   context.beginPath();
-  context.moveTo(90, PAGE_HEIGHT - 200);
-  context.lineTo(PAGE_WIDTH - 90, PAGE_HEIGHT - 200);
+  context.moveTo(140, PAGE_HEIGHT - 240);
+  context.lineTo(right, PAGE_HEIGHT - 240);
   context.stroke();
-  context.font = `400 24px ${FONT}`;
-  context.fillStyle = MUTED;
-  context.fillText(t('footer.madeBy'), PAGE_WIDTH - 90, PAGE_HEIGHT - 150);
+  context.font = `600 28px ${FONT}`;
+  context.fillStyle = INK;
+  context.fillText(t('footer.madeBy'), right, PAGE_HEIGHT - 180);
   return toJpeg(canvas);
 }
 
 export async function buildPatternPdf(doc: PatternDocument): Promise<Blob> {
   await document.fonts?.ready;
-  const pages = await Promise.all([chartPage(doc), threadsPage(doc), cardPage(doc)]);
+  const pages = await Promise.all([chartPage(doc), detailsPage(doc), cardPage(doc)]);
   const bytes = buildImagePdf(pages, { dpi: 150 });
   // Copy into a plain ArrayBuffer: Blob refuses a view over a possibly-shared buffer.
   const buffer = new ArrayBuffer(bytes.byteLength);
