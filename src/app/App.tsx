@@ -163,6 +163,9 @@ export function App(): ReactElement {
           <button type="button" className="ghost-button" onClick={() => setGuideOpen(true)}>
             {t('guide.title')}
           </button>
+          <button type="button" className="ghost-button" onClick={() => setProductsOpen(true)}>
+            {t('products.title')}
+          </button>
           <button type="button" className="ghost-button" onClick={() => setPreviewOpen(true)}>
             {t('preview.title')}
           </button>

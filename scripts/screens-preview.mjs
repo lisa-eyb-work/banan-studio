@@ -18,7 +18,13 @@ const browser = await puppeteer.launch({
 async function shoot({ width, height, dpr, file, open }) {
   const page = await browser.newPage();
   await page.setBypassServiceWorker(true);
-  await page.setViewport({ width, height, deviceScaleFactor: dpr, isMobile: width < 600, hasTouch: width < 600 });
+  await page.setViewport({
+    width,
+    height,
+    deviceScaleFactor: dpr,
+    isMobile: width < 600,
+    hasTouch: width < 600,
+  });
   await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'networkidle0' });
   if (open) {
     await page.evaluate(() => {
@@ -34,8 +40,20 @@ async function shoot({ width, height, dpr, file, open }) {
   await page.close();
 }
 
-await shoot({ width: 1280, height: 860, dpr: 1, file: '/downloads/banan-preview-desktop.png', open: true });
-await shoot({ width: 390, height: 844, dpr: 2, file: '/downloads/banan-preview-phone.png', open: true });
+await shoot({
+  width: 1280,
+  height: 860,
+  dpr: 1,
+  file: '/downloads/banan-preview-desktop.png',
+  open: true,
+});
+await shoot({
+  width: 390,
+  height: 844,
+  dpr: 2,
+  file: '/downloads/banan-preview-phone.png',
+  open: true,
+});
 
 await browser.close();
 server.kill('SIGKILL');
