@@ -35,9 +35,11 @@ function shapeAt(width: number, legibleFrom: number): CoverageGrid {
   return shape(width, height, stroke, dot);
 }
 
-const legibleFrom = (limit: number): GuardRasterizer => (widthBeads) => ({
-  coverage: shapeAt(widthBeads, limit),
-});
+const legibleFrom =
+  (limit: number): GuardRasterizer =>
+  (widthBeads) => ({
+    coverage: shapeAt(widthBeads, limit),
+  });
 
 /**
  * A word whose detail only resolves in the reference: the dot exists from 100 beads up, so a
