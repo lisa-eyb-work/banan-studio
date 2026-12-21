@@ -79,7 +79,12 @@ describe('commands and history', () => {
     paint(store, 0, 3);
     paint(store, 0, 3);
     expect(store.history.depth).toBe(1);
-    const patch = new CellPatchCommand('x', new Uint32Array([0]), new Uint16Array([1]), new Uint16Array([2]));
+    const patch = new CellPatchCommand(
+      'x',
+      new Uint32Array([0]),
+      new Uint16Array([1]),
+      new Uint16Array([2]),
+    );
     expect(patch.changedCells).toBe(1);
   });
 });

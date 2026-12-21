@@ -4,12 +4,12 @@ How the project is built, tested, shipped, and recovered. Static site: there is 
 
 ## 1. Environments
 
-| Environment | URL | Built from | Purpose |
-|---|---|---|---|
-| Local | `http://localhost:5173` | working tree | Development |
-| Preview | Cloudflare Pages preview URL per branch | every branch | Review on a real phone before merge |
-| Production (GH) | `https://<owner>.github.io/bead-studio/` | `main` | Primary public URL |
-| Production (CF) | `https://bead-studio.pages.dev/` (and any custom domain) | `main` | Primary public URL, better headers |
+| Environment     | URL                                                      | Built from   | Purpose                             |
+| --------------- | -------------------------------------------------------- | ------------ | ----------------------------------- |
+| Local           | `http://localhost:5173`                                  | working tree | Development                         |
+| Preview         | Cloudflare Pages preview URL per branch                  | every branch | Review on a real phone before merge |
+| Production (GH) | `https://<owner>.github.io/bead-studio/`                 | `main`       | Primary public URL                  |
+| Production (CF) | `https://bead-studio.pages.dev/` (and any custom domain) | `main`       | Primary public URL, better headers  |
 
 Both production targets build from the same commit with the same code; only the base path and the header file differ.
 
@@ -99,12 +99,12 @@ Target: from decision to reverted deploy in under 10 minutes.
 
 ## 10. Browser and device support
 
-| Browser | Minimum | Notes |
-|---|---|---|
-| Chrome / Edge | 111+ | Primary target |
-| Safari (iOS/macOS) | 16.4+ | Canvas, IndexedDB, PWA install, Wake Lock (iOS 16.4+) |
-| Firefox | 115+ | PWA install not supported; app still works in a tab |
-| Samsung Internet | 21+ | Tested on one device per release |
+| Browser            | Minimum | Notes                                                 |
+| ------------------ | ------- | ----------------------------------------------------- |
+| Chrome / Edge      | 111+    | Primary target                                        |
+| Safari (iOS/macOS) | 16.4+   | Canvas, IndexedDB, PWA install, Wake Lock (iOS 16.4+) |
+| Firefox            | 115+    | PWA install not supported; app still works in a tab   |
+| Samsung Internet   | 21+     | Tested on one device per release                      |
 
 Graceful degradation: no Wake Lock → weaving mode works, screen may sleep. No `OffscreenCanvas` in a worker → text conversion falls back to the main thread with a progress indicator. No `navigator.storage.persist` → warning only.
 
@@ -120,10 +120,10 @@ Hosting is free on both platforms for this size. There is no database, no functi
 
 ## 13. Incident playbook
 
-| Symptom | First check | Action |
-|---|---|---|
-| Blank page after deploy | Console error, `index.html` fetched, base path | Revert the commit; redeploy |
-| "Old version" reports | SW revision, `index.html` cache headers | Bump SW, verify update prompt appears |
-| Import fails for a valid file | Schema mismatch, migration order | Fix validation, add the file to fixtures |
-| Data loss report | Whether storage was cleared by the browser or the user | Cannot recover; explain, and check quota handling is working |
-| Arabic text renders broken | Font load failure, `ctx.direction`, browser version | Check font preload and `document.fonts.ready`; reproduce on the reported browser |
+| Symptom                       | First check                                            | Action                                                                           |
+| ----------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| Blank page after deploy       | Console error, `index.html` fetched, base path         | Revert the commit; redeploy                                                      |
+| "Old version" reports         | SW revision, `index.html` cache headers                | Bump SW, verify update prompt appears                                            |
+| Import fails for a valid file | Schema mismatch, migration order                       | Fix validation, add the file to fixtures                                         |
+| Data loss report              | Whether storage was cleared by the browser or the user | Cannot recover; explain, and check quota handling is working                     |
+| Arabic text renders broken    | Font load failure, `ctx.direction`, browser version    | Check font preload and `document.fonts.ready`; reproduce on the reported browser |
