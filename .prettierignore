@@ -1,0 +1,7 @@
+dist/
+coverage/
+node_modules/
+docs/PRD.ar.md
+docs/PRD.en.md
+src/data/demo-pattern.json
+tests/fixtures/text/corpus.json

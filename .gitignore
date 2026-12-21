@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+dev-dist/
+*.local
+.DS_Store
+.vite/
+screenshots-out/
+.env
+.env.*
