@@ -289,7 +289,7 @@ function BeadForm({ editing, doc }: BeadFormProps): React.ReactElement {
                   {inUse > 0 ? (
                     <>
                       {' '}
-                      (<Num value={inUse} numerals={doc.numerals} />)
+                      ({t('status.beads')} <Num value={inUse} numerals={doc.numerals} />)
                     </>
                   ) : null}
                 </button>

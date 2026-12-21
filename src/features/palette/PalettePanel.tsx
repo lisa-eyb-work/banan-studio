@@ -55,7 +55,7 @@ export function PalettePanel(): React.ReactElement {
                     ) : null}
                   </span>
                   <span className="swatch__count">
-                    <Num value={counts[index] ?? 0} numerals={numerals} />
+                    {t('status.beads')} <Num value={counts[index] ?? 0} numerals={numerals} />
                   </span>
                 </span>
               </button>
