@@ -1,24 +1,61 @@
-import type { ReactElement } from 'react';
+import { useState } from 'react';
 import { calculateCost } from '../../core/cost/calculate';
-import { Num } from '../../ui/Num';
+import { formatMinorAsInput, formatMoney, parseAmountToMinor } from '../../core/cost/money';
 import { patternSizeMm } from '../../core/model/document';
+import { SettingsCommand } from '../../core/commands/palette-commands';
 import { documentStore } from '../../app/document';
 import { useDocumentVersion } from '../../app/useDocument';
+import { Num } from '../../ui/Num';
 import { t } from '../../lib/i18n';
 
-export function CostPanel(): ReactElement {
+const WASTE_PRESETS = [0, 5, 10, 15] as const;
+const CURRENCIES = ['EGP', 'SAR', 'AED', 'USD', 'EUR', 'KWD', 'QAR', 'JOD'] as const;
+
+export function CostPanel(): React.ReactElement {
   useDocumentVersion();
   const doc = documentStore.doc;
   const cost = calculateCost(doc);
   const size = patternSizeMm(doc);
   const numerals = doc.numerals;
+  const [extra, setExtra] = useState(formatMinorAsInput(doc.extraCostsMinor));
+
+  const setWaste = (value: number): void => {
+    documentStore.apply(new SettingsCommand('waste', { wastePct: value }));
+  };
+
+  const setCurrency = (value: string): void => {
+    documentStore.apply(new SettingsCommand('currency', { currency: value }));
+  };
+
+  const commitExtra = (): void => {
+    const minor = parseAmountToMinor(extra);
+    if (minor === null) {
+      setExtra(formatMinorAsInput(doc.extraCostsMinor));
+      return;
+    }
+    if (minor !== doc.extraCostsMinor) {
+      documentStore.apply(new SettingsCommand('extra costs', { extraCostsMinor: minor }));
+    }
+  };
 
   return (
     <section className="panel" aria-label={t('cost.title')}>
       <header className="panel__header">
         <h2>{t('cost.title')}</h2>
-        <span className="panel__meta">{doc.currency}</span>
+        <select
+          className="field__select field__select--inline"
+          value={doc.currency}
+          onChange={(event) => setCurrency(event.target.value)}
+          aria-label={t('cost.currency')}
+        >
+          {CURRENCIES.map((code) => (
+            <option key={code} value={code}>
+              {code}
+            </option>
+          ))}
+        </select>
       </header>
+
       <dl className="stats">
         <div className="stat">
           <dt>{t('cost.beads')}</dt>
@@ -35,22 +72,88 @@ export function CostPanel(): ReactElement {
         <div className="stat">
           <dt>{t('cost.size')}</dt>
           <dd>
-            {(size.widthMm / 10).toFixed(1)} × {(size.heightMm / 10).toFixed(1)} سم
+            {(size.widthMm / 10).toFixed(1)} × {(size.heightMm / 10).toFixed(1)} {t('cost.cm')}
           </dd>
         </div>
       </dl>
-      <p className="panel__hint">{t('cost.noPrices')}</p>
+
+      <div className="cost-total">
+        <span>{t('cost.total')}</span>
+        <strong>
+          {cost.hasPrices
+            ? formatMoney(cost.totalMinor, cost.currency, numerals)
+            : t('cost.noPrices')}
+        </strong>
+      </div>
+
+      {cost.hasPrices && cost.packTotalMinor !== cost.totalMinor ? (
+        <p className="field__hint">
+          {t('cost.byPacks')}: {formatMoney(cost.packTotalMinor, cost.currency, numerals)}
+        </p>
+      ) : null}
+
+      <div className="field">
+        <span className="field__label">{t('cost.waste')}</span>
+        <div className="chips chips--tight">
+          {WASTE_PRESETS.map((value) => (
+            <button
+              key={value}
+              type="button"
+              className={`chip chip--small${doc.wastePct === value ? ' chip--active' : ''}`}
+              onClick={() => setWaste(value)}
+            >
+              {value}%
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <label className="field">
+        <span className="field__label">
+          {t('cost.extra')} ({doc.currency})
+        </span>
+        <input
+          className="field__input"
+          inputMode="decimal"
+          value={extra}
+          onChange={(event) => setExtra(event.target.value)}
+          onBlur={commitExtra}
+        />
+      </label>
+
       <ul className="cost-lines">
         {cost.lines.map((line) => (
           <li key={line.entry.id} className="cost-line">
             <span className="cost-line__chip" style={{ background: line.entry.hex }} />
-            <span className="cost-line__name">{line.entry.name}</span>
+            <span className="cost-line__name">
+              {line.entry.name}
+              <span className="cost-line__meta">
+                <Num value={line.chartCount} numerals={numerals} /> ·{' '}
+                {line.beadType?.label ?? t('bead.noType')}
+              </span>
+            </span>
             <span className="cost-line__count">
-              <Num value={line.chartCount} numerals={numerals} />
+              {line.unitCostMinor > 0
+                ? formatMoney(line.subtotalMinor, cost.currency, numerals)
+                : '—'}
             </span>
           </li>
         ))}
       </ul>
+
+      {cost.beadTypes.length > 0 ? (
+        <ul className="type-lines">
+          {cost.beadTypes.map((type) => (
+            <li key={type.beadType.id} className="type-line">
+              <span>{type.beadType.label}</span>
+              <span>
+                <Num value={type.beads} numerals={numerals} /> · {t('cost.packs')}{' '}
+                <Num value={type.packsNeeded} numerals={numerals} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 }

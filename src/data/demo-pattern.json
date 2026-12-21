@@ -20,14 +20,24 @@
     "extraCostsMinor": 0,
     "numerals": "arabic"
   },
-  "beadTypes": [],
+  "beadTypes": [
+    {
+      "id": "demo-bt1",
+      "label": "خرز زجاجي ١١/٠",
+      "sizeMm": 1.6,
+      "priceBasis": "per_pack",
+      "unitPriceMinor": 4500,
+      "packSize": 500,
+      "currency": "EGP"
+    }
+  ],
   "palette": [
     {
       "id": "demo-p0",
       "code": "A",
       "name": "ورق كريمي",
       "hex": "#F4EEE0",
-      "beadTypeId": null,
+      "beadTypeId": "demo-bt1",
       "symbol": "A"
     },
     {
@@ -35,7 +45,7 @@
       "code": "B",
       "name": "نيلي",
       "hex": "#33538C",
-      "beadTypeId": null,
+      "beadTypeId": "demo-bt1",
       "symbol": "B"
     },
     {
@@ -43,7 +53,7 @@
       "code": "C",
       "name": "تركواز",
       "hex": "#1F9699",
-      "beadTypeId": null,
+      "beadTypeId": "demo-bt1",
       "symbol": "C"
     },
     {
@@ -51,7 +61,7 @@
       "code": "D",
       "name": "وردي",
       "hex": "#D5687B",
-      "beadTypeId": null,
+      "beadTypeId": "demo-bt1",
       "symbol": "D"
     },
     {
@@ -59,7 +69,7 @@
       "code": "E",
       "name": "برتقالي",
       "hex": "#DA8944",
-      "beadTypeId": null,
+      "beadTypeId": "demo-bt1",
       "symbol": "E"
     },
     {
@@ -67,7 +77,7 @@
       "code": "F",
       "name": "نعناعي",
       "hex": "#69BEA2",
-      "beadTypeId": null,
+      "beadTypeId": "demo-bt1",
       "symbol": "F"
     },
     {
@@ -75,7 +85,7 @@
       "code": "G",
       "name": "نيلي فاتح",
       "hex": "#5C77A8",
-      "beadTypeId": null,
+      "beadTypeId": "demo-bt1",
       "symbol": "G"
     }
   ],

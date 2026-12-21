@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { useEffect, useRef } from 'react';
 import { EditorCanvas } from '../features/editor/EditorCanvas';
 import { TextDialog } from '../features/text/TextDialog';
+import { BeadDialog } from '../features/palette/BeadDialog';
 import { PalettePanel } from '../features/palette/PalettePanel';
 import { CostPanel } from '../features/cost/CostPanel';
 import { documentStore } from './document';
@@ -231,6 +232,7 @@ export function App(): ReactElement {
       </footer>
 
       <TextDialog />
+      <BeadDialog />
 
       {showAbout ? (
         <div className="modal" role="dialog" aria-modal="true" aria-label={t('about.title')}>
