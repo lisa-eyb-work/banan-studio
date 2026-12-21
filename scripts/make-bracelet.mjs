@@ -74,7 +74,7 @@ const file = {
   app: { name: 'banan-studio', version: '0.4.0' },
   project: {
     id: 'demo-bracelet',
-    name: 'سوار العُقد',
+    name: 'بنان',
     createdAt: '2026-12-21T00:00:00.000Z',
     updatedAt: '2026-12-21T00:00:00.000Z',
     stitch: 'knots',

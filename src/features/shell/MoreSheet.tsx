@@ -75,7 +75,7 @@ export function MoreSheet({ onClose, onZoom }: MoreSheetProps): ReactElement {
         void downloadPatternPng(documentStore.doc).catch(() => setNote(t('file.saveFailed')));
       }),
     },
-    { key: 'export', label: t('file.export'), icon: '⤓', run: run(() => downloadProject(doc)) },
+    { key: 'export', label: t('file.export'), icon: '⤒', run: run(() => downloadProject(doc)) },
     {
       key: 'grid',
       label: `${t('editor.grid')} ${showGrid ? t('shell.on') : t('shell.off')}`,
@@ -108,7 +108,7 @@ export function MoreSheet({ onClose, onZoom }: MoreSheetProps): ReactElement {
           ))}
           <label className="sheet__row sheet__row--file">
             <span className="sheet__icon" aria-hidden="true">
-              ⤒
+              ⤓
             </span>
             <span className="sheet__label">{t('file.import')}</span>
             <input

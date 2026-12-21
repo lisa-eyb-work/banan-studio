@@ -85,7 +85,7 @@ export function ProjectBar(): ReactElement {
         aria-label={t('file.export')}
         title={t('file.export')}
       >
-        <span aria-hidden="true">⤓</span>
+        <span aria-hidden="true">⤒</span>
         <span className="project-bar__label">{t('file.export')}</span>
       </button>
       <button
@@ -107,7 +107,7 @@ export function ProjectBar(): ReactElement {
         aria-label={t('file.import')}
         title={t('file.import')}
       >
-        <span aria-hidden="true">⤒</span>
+        <span aria-hidden="true">⤓</span>
         <span className="project-bar__label">{t('file.import')}</span>
       </button>
       <input
