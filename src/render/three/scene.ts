@@ -145,32 +145,35 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     metalness: 0.9,
   });
 
-  // A bead, not a donut and not a gem: a lathe profile that is round across and slightly flat along
-  // the cord, with a real hole through it (the profile stops short of the axis at both poles). The
-  // lathe's own normals are smooth, so no face reads as a hard triangle; the segment count is picked
-  // from the piece's knot count so a 2,414-knot bracelet does not pay for a 145-knot ring's detail.
-  // A real 2 mm bead is round: 1.9 mm across the cord and 1.7 mm along it, a ratio of 1.12. An
-  // earlier profile was 1.9 by 1.0 (ratio 1.9), which read as a grain of rice rather than a bead.
-  const beadProfile = [
-    new THREE.Vector2(0.16, -0.85),
-    new THREE.Vector2(0.44, -0.79),
-    new THREE.Vector2(0.72, -0.62),
-    new THREE.Vector2(0.89, -0.36),
-    new THREE.Vector2(0.95, 0),
-    new THREE.Vector2(0.89, 0.36),
-    new THREE.Vector2(0.72, 0.62),
-    new THREE.Vector2(0.44, 0.79),
-    new THREE.Vector2(0.16, 0.85),
-  ];
+  // A bead, not a donut and not a gem: a lathe profile with a real hole through it and flat end
+  // faces. The extent along the thread is exactly the bead's diameter, and the pitch the lattice
+  // gives a bead is that same diameter, so neighbours press face to face the way strung beads do:
+  // contact comes from the bead's own size, not from a step we chose (D-44). A rounded pole left a
+  // visible gap at every join and read as beads floating on a curve.
+  const beadProfile = (knotMm: number): THREE.Vector2[] => {
+    const r = knotMm / 2;
+    const h = knotMm / 2;
+    return [
+      new THREE.Vector2(0.18 * r, -h),
+      new THREE.Vector2(0.62 * r, -h),
+      new THREE.Vector2(0.9 * r, -0.86 * h),
+      new THREE.Vector2(r, -0.45 * h),
+      new THREE.Vector2(r, 0.45 * h),
+      new THREE.Vector2(0.9 * r, 0.86 * h),
+      new THREE.Vector2(0.62 * r, h),
+      new THREE.Vector2(0.18 * r, h),
+    ];
+  };
   const beadSegments = (knotCount: number): number => (knotCount > 1500 ? 12 : 18);
-  const buildKnotGeometry = (knotCount: number): THREE.LatheGeometry => {
-    const lathe = new THREE.LatheGeometry(beadProfile, beadSegments(knotCount));
+  const buildKnotGeometry = (knotCount: number, knotMm: number): THREE.LatheGeometry => {
+    const lathe = new THREE.LatheGeometry(beadProfile(knotMm), beadSegments(knotCount));
     // The lathe turns around +Y; the placement code points a bead's hole along +Z, so turn it once
     // here instead of composing an extra rotation per instance.
     lathe.rotateX(Math.PI / 2);
     return lathe;
   };
-  let knotGeometry = buildKnotGeometry(0);
+  let knotMmBuilt = doc.beadMm;
+  let knotGeometry = buildKnotGeometry(0, doc.beadMm);
   const knotMaterial = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.05 });
   let knots: THREE.InstancedMesh | null = null;
 
@@ -429,9 +432,10 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     const placements = onPlane ? panel.placements : geometry.placements;
     placementCount = placements.length;
     const wantedSegments = beadSegments(placements.length);
-    if (knotGeometry.parameters.segments !== wantedSegments) {
+    if (knotGeometry.parameters.segments !== wantedSegments || knotMmBuilt !== doc.beadMm) {
       knotGeometry.dispose();
-      knotGeometry = buildKnotGeometry(placements.length);
+      knotMmBuilt = doc.beadMm;
+      knotGeometry = buildKnotGeometry(placements.length, doc.beadMm);
     }
 
     if (earAssembly) {
@@ -546,8 +550,7 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
         // along the row, so the bead is turned a quarter turn and its hole lies across the piece
         // instead of staring at the camera. On the curved view the row turns with the curve.
         quaternion.setFromAxisAngle(rowAxis, Math.PI / 2 + angle);
-        // Stretched a tenth along its hole so it meets its neighbour: the beads are strung tight.
-        scale.set(1, 1, 1.1);
+        scale.set(1, 1, 1);
       } else {
         const band = placement as { angle: number; y: number };
         const cos = Math.cos(band.angle);
