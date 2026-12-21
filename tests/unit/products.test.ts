@@ -10,6 +10,7 @@ import { isStaggered } from '../../src/core/geometry/staggered';
 const GIRTH = {
   إسورة: { axis: 'height', min: 150, max: 200, what: 'محيط رسغ' },
   تشوكر: { axis: 'width', min: 300, max: 400, what: 'محيط رقبة' },
+  خاتم: { axis: 'height', min: 45, max: 65, what: 'محيط إصبع' },
 } as const;
 
 /**
