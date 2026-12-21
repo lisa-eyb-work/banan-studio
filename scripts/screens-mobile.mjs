@@ -49,15 +49,26 @@ const MEASURE = () => {
       text: (el.textContent ?? '').trim().slice(0, 40),
     };
   };
+  // Children of a horizontal scroller are meant to sit outside the viewport; that is the scroll.
+  const inScroller = (el) => {
+    let parent = el.parentElement;
+    while (parent) {
+      const style = getComputedStyle(parent);
+      if (style.overflowX === 'auto' || style.overflowX === 'scroll') return true;
+      parent = parent.parentElement;
+    }
+    return false;
+  };
   const all = [...document.querySelectorAll('body *')].filter(visible);
-  const offenders = all
+  const inFlow = all.filter((el) => !inScroller(el));
+  const offenders = inFlow
     .filter((el) => {
       const rect = el.getBoundingClientRect();
       return rect.right > vw + 1 || rect.left < -1;
     })
     .slice(0, 15)
     .map(describe);
-  const clipped = all
+  const clipped = inFlow
     .filter((el) => {
       const style = getComputedStyle(el);
       const hides =
@@ -143,6 +154,13 @@ for (const width of [360, 390, 430]) {
     sheet?.classList.remove('sidebar--open');
   });
   await clickText(page, 'الباليت');
+  await new Promise((r) => setTimeout(r, 300));
+
+  await clickText(page, 'المزيد');
+  await clickText(page, 'دليل التنفيذ');
+  await new Promise((r) => setTimeout(r, 600));
+  await shot('guide');
+  await clickText(page, 'إغلاق');
   await new Promise((r) => setTimeout(r, 300));
 
   await clickText(page, 'المزيد');

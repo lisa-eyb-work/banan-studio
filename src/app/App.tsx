@@ -4,6 +4,7 @@ import { EditorCanvas } from '../features/editor/EditorCanvas';
 import { TextDialog } from '../features/text/TextDialog';
 import { BeadDialog } from '../features/palette/BeadDialog';
 import { BraceletPreview } from '../features/preview/BraceletPreview';
+import { GuideScreen } from '../features/guide/GuideScreen';
 import { ProjectBar } from '../features/project/ProjectBar';
 import { MoreSheet } from '../features/shell/MoreSheet';
 import { QuickBar } from '../features/shell/QuickBar';
@@ -39,6 +40,8 @@ export function App(): ReactElement {
     setAbout,
     previewOpen,
     setPreviewOpen,
+    guideOpen,
+    setGuideOpen,
     panelOpen,
     setPanelOpen,
     setTextOpen,
@@ -154,6 +157,9 @@ export function App(): ReactElement {
             onClick={() => setTextOpen(true)}
           >
             {t('text.open')}
+          </button>
+          <button type="button" className="ghost-button" onClick={() => setGuideOpen(true)}>
+            {t('guide.title')}
           </button>
           <button type="button" className="ghost-button" onClick={() => setPreviewOpen(true)}>
             {t('preview.title')}
@@ -286,6 +292,7 @@ export function App(): ReactElement {
       <BeadDialog />
 
       {previewOpen ? <BraceletPreview onClose={() => setPreviewOpen(false)} /> : null}
+      {guideOpen ? <GuideScreen onClose={() => setGuideOpen(false)} /> : null}
       {moreOpen ? <MoreSheet onClose={() => setMoreOpen(false)} onZoom={zoom} /> : null}
 
       {showAbout ? (

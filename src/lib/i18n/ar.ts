@@ -4,6 +4,17 @@
  */
 export const ar = {
   'app.name': 'بنان ستوديو',
+  'guide.title': 'دليل التنفيذ',
+  'guide.close': 'إغلاق',
+  'guide.row': 'صف',
+  'guide.of': 'من',
+  'guide.knot': 'عقدة',
+  'guide.prev': 'السابقة',
+  'guide.next': 'التالية',
+  'guide.done': 'خلّصت الصف',
+  'guide.gap': 'خانة فاضية',
+  'guide.gaps': 'خانات فاضية في الصف:',
+  'guide.colourChange': 'هنا يتغيّر الخيط الشغّال',
   'shell.more': 'المزيد',
   'shell.export': 'تصدير',
   'shell.on': '(ظاهرة)',

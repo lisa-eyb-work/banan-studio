@@ -53,3 +53,8 @@ commit.
   twin: Banan logo first, then EYB Tech, `@EYB-Tech` with `https://eybtech.com`, real app
   screenshots, idea, usage, features, credits. Written as the last step before deploy, not at the
   last minute.
+- **D-18** (2026-12-21, build) — Guide rules, so the guide can never disagree with the pattern: a
+  row holds one knot fewer than it has threads (a knot joins two threads); knots are numbered 1..N
+  in the order the hands tie them, not by thread index; a row's direction and knot kind come from
+  the pattern, never from the guide; an undecided knot is shown as a gap («خانة فاضية»), never as a
+  colour; and marking a row done is an undoable command that is saved with the project.

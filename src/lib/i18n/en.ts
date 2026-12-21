@@ -3,6 +3,17 @@ import type { MessageKey } from './ar';
 /** English is a second catalogue, typed so a missing key fails the build (R-PRJ... §18). */
 export const en: Record<MessageKey, string> = {
   'app.name': 'Banan Studio',
+  'guide.title': 'Row guide',
+  'guide.close': 'Close',
+  'guide.row': 'Row',
+  'guide.of': 'of',
+  'guide.knot': 'Knot',
+  'guide.prev': 'Previous',
+  'guide.next': 'Next',
+  'guide.done': 'Row done',
+  'guide.gap': 'empty slot',
+  'guide.gaps': 'Empty slots in this row:',
+  'guide.colourChange': 'The working thread changes here',
   'shell.more': 'More',
   'shell.export': 'Export',
   'shell.on': '(on)',

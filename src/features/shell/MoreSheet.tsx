@@ -31,6 +31,7 @@ export function MoreSheet({ onClose, onZoom }: MoreSheetProps): ReactElement {
   const toggleGrid = useUi((state) => state.toggleGrid);
   const setTextOpen = useUi((state) => state.setTextOpen);
   const setPreviewOpen = useUi((state) => state.setPreviewOpen);
+  const setGuideOpen = useUi((state) => state.setGuideOpen);
   const setAbout = useUi((state) => state.setAbout);
   const [note, setNote] = useState<string | null>(null);
 
@@ -61,6 +62,12 @@ export function MoreSheet({ onClose, onZoom }: MoreSheetProps): ReactElement {
     { key: 'zoomin', label: t('editor.zoomIn'), icon: '＋', run: run(() => onZoom(1.2)) },
     { key: 'zoomout', label: t('editor.zoomOut'), icon: '－', run: run(() => onZoom(1 / 1.2)) },
     { key: 'text', label: t('text.open'), icon: 'ن', run: run(() => setTextOpen(true)) },
+    {
+      key: 'guide',
+      label: t('guide.title'),
+      icon: '≡',
+      run: run(() => setGuideOpen(true)),
+    },
     {
       key: 'preview',
       label: t('preview.title'),

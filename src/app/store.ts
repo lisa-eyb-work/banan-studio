@@ -8,6 +8,7 @@ export interface UiState {
   showGrid: boolean;
   showAbout: boolean;
   previewOpen: boolean;
+  guideOpen: boolean;
   textOpen: boolean;
   /** Index of the palette entry being edited, or `-1` for a new entry, or null when closed. */
   editingBead: number | null;
@@ -19,6 +20,7 @@ export interface UiState {
   toggleGrid: () => void;
   setAbout: (open: boolean) => void;
   setPreviewOpen: (open: boolean) => void;
+  setGuideOpen: (open: boolean) => void;
   setTextOpen: (open: boolean) => void;
   setEditingBead: (index: number | null) => void;
   setPanel: (panel: 'palette' | 'cost') => void;
@@ -32,6 +34,7 @@ export const useUi = create<UiState>((set) => ({
   showGrid: true,
   showAbout: false,
   previewOpen: false,
+  guideOpen: false,
   textOpen: false,
   editingBead: null,
   panel: 'palette',
@@ -42,6 +45,7 @@ export const useUi = create<UiState>((set) => ({
   toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
   setAbout: (showAbout) => set({ showAbout }),
   setPreviewOpen: (previewOpen: boolean) => set({ previewOpen }),
+  setGuideOpen: (guideOpen: boolean) => set({ guideOpen }),
   setTextOpen: (textOpen) => set({ textOpen }),
   setEditingBead: (editingBead) => set({ editingBead }),
   setPanel: (panel) => set({ panel }),
