@@ -61,7 +61,9 @@ describe('knot bracelet rules', () => {
 
   it('separates threads from colours in the summary', () => {
     const doc = braceletDoc();
-    doc.palette.push(createPaletteEntry({ code: 'C', name: 'c', hex: '#33538C', beadTypeId: null }, 2));
+    doc.palette.push(
+      createPaletteEntry({ code: 'C', name: 'c', hex: '#33538C', beadTypeId: null }, 2),
+    );
     const summary = summariseKnots(doc);
     expect(summary.knots).toBe(16);
     expect(summary.tied).toBe(16);
