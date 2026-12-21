@@ -1,6 +1,6 @@
 /* global document */
 import { spawn } from 'node:child_process';
-import { readdirSync, rmSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
 
 const server = spawn('npx', ['vite', 'preview', '--port', '4183', '--strictPort'], {
