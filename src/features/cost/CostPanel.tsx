@@ -72,7 +72,8 @@ export function CostPanel(): React.ReactElement {
         <div className="stat">
           <dt>{t('cost.size')}</dt>
           <dd>
-            {(size.widthMm / 10).toFixed(1)} × {(size.heightMm / 10).toFixed(1)} {t('cost.cm')}
+            <Num value={(size.widthMm / 10).toFixed(1)} numerals={numerals} /> ×{' '}
+            <Num value={(size.heightMm / 10).toFixed(1)} numerals={numerals} /> {t('cost.cm')}
           </dd>
         </div>
       </dl>
@@ -81,14 +82,14 @@ export function CostPanel(): React.ReactElement {
         <span>{t('cost.total')}</span>
         <strong>
           {cost.hasPrices
-            ? formatMoney(cost.totalMinor, cost.currency, numerals)
+            ? formatMoney(cost.packTotalMinor, cost.currency, numerals)
             : t('cost.noPrices')}
         </strong>
       </div>
 
       {cost.hasPrices && cost.packTotalMinor !== cost.totalMinor ? (
         <p className="field__hint">
-          {t('cost.byPacks')}: {formatMoney(cost.packTotalMinor, cost.currency, numerals)}
+          {t('cost.byBeads')}: {formatMoney(cost.totalMinor, cost.currency, numerals)}
         </p>
       ) : null}
 

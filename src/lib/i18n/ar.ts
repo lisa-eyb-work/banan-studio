@@ -92,6 +92,7 @@ export const ar = {
   'cost.currency': 'العملة',
   'cost.cm': 'سم',
   'cost.byPacks': 'الحساب بالباكيتات',
+  'cost.byBeads': 'الحساب بالحبة (تقديري)',
   'cost.waste': 'هدر',
   'cost.extra': 'مصاريف إضافية',
   'cost.packs': 'باكيت',

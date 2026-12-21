@@ -1,4 +1,4 @@
-import { formatInt } from '../core/cost/money';
+import { formatInt, toArabicIndicDigits } from '../core/cost/money';
 import type { NumeralStyle } from '../core/model/document';
 
 /**
@@ -13,12 +13,17 @@ export function Num({
   value,
   numerals,
 }: {
-  value: number;
+  /** A number is formatted for the chosen numeral style; a string is already formatted. */
+  value: number | string;
   numerals: NumeralStyle;
 }): React.ReactElement {
   return (
     <span dir="ltr" style={{ unicodeBidi: 'isolate' }} className="num">
-      {formatInt(value, numerals)}
+      {typeof value === 'number'
+        ? formatInt(value, numerals)
+        : numerals === 'arabic'
+          ? toArabicIndicDigits(value)
+          : value}
     </span>
   );
 }

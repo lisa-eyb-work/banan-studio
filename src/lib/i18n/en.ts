@@ -92,6 +92,7 @@ export const en: Record<MessageKey, string> = {
   'cost.currency': 'Currency',
   'cost.cm': 'cm',
   'cost.byPacks': 'By whole packs',
+  'cost.byBeads': 'Bead by bead (estimate)',
   'cost.waste': 'Waste',
   'cost.extra': 'Extra costs',
   'cost.packs': 'packs',

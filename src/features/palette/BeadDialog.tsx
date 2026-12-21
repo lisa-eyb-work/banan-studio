@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { documentStore } from '../../app/document';
 import { useUi } from '../../app/store';
 import {
@@ -10,7 +10,13 @@ import {
   ReplaceColorCommand,
 } from '../../core/commands/palette-commands';
 import { countByColor } from '../../core/model/cells';
-import { beadTypeById, newId, type BeadType, type PriceBasis } from '../../core/model/document';
+import {
+  beadTypeById,
+  newId,
+  type BeadType,
+  type PatternDocument,
+  type PriceBasis,
+} from '../../core/model/document';
 import { createPaletteEntry, duplicateHexGroups, normaliseHex } from '../../core/model/palette';
 import { formatMinorAsInput, parseAmountToMinor } from '../../core/cost/money';
 import { t, tFill } from '../../lib/i18n';
@@ -20,29 +26,29 @@ const CURRENCIES = ['EGP', 'SAR', 'AED', 'USD', 'EUR', 'KWD', 'QAR', 'JOD'] as c
 
 export function BeadDialog(): React.ReactElement | null {
   const editing = useUi((state) => state.editingBead);
+  if (editing === null) return null;
+  return <BeadForm key={editing} editing={editing} doc={documentStore.doc} />;
+}
+
+interface BeadFormProps {
+  editing: number;
+  doc: PatternDocument;
+}
+
+function BeadForm({ editing, doc }: BeadFormProps): React.ReactElement {
   const setEditing = useUi((state) => state.setEditingBead);
-  const doc = documentStore.doc;
-  const existing = editing !== null ? doc.palette[editing] : undefined;
-  const [name, setName] = useState('');
-  const [code, setCode] = useState('');
-  const [hex, setHex] = useState('#33538C');
-  const [beadTypeId, setBeadTypeId] = useState<string | null>(null);
+  const existing = editing >= 0 ? doc.palette[editing] : undefined;
+  const [name, setName] = useState(existing?.name ?? '');
+  const [code, setCode] = useState(existing?.code ?? '');
+  const [hex, setHex] = useState(existing?.hex ?? '#33538C');
+  const [beadTypeId, setBeadTypeId] = useState<string | null>(
+    existing?.beadTypeId ?? doc.beadTypes[0]?.id ?? null,
+  );
   const [typeLabel, setTypeLabel] = useState('');
   const [basis, setBasis] = useState<PriceBasis>('per_pack');
   const [price, setPrice] = useState('');
   const [packSize, setPackSize] = useState('500');
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (editing === null) return;
-    setName(existing?.name ?? '');
-    setCode(existing?.code ?? '');
-    setHex(existing?.hex ?? '#33538C');
-    setBeadTypeId(existing?.beadTypeId ?? doc.beadTypes[0]?.id ?? null);
-    setError(null);
-  }, [editing, existing, doc.beadTypes]);
-
-  if (editing === null) return null;
 
   const counts = countByColor(doc.cells, doc.palette.length);
   const inUse = existing ? (counts[editing] ?? 0) : 0;
@@ -116,7 +122,7 @@ export function BeadDialog(): React.ReactElement | null {
   };
 
   const replace = (): void => {
-    if (!existing || editing === null) return;
+    if (!existing) return;
     const target = doc.palette.findIndex((entry) => entry.hex === hex && entry.id !== existing.id);
     if (target < 0) {
       setError(t('bead.errorReplace'));
