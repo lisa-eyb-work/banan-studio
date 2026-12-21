@@ -49,3 +49,19 @@ describe('what the piece is worn on', () => {
     expect(bodyOf(doc('حلق هلال', 9, 11, 4)).girthMm).toBeNull();
   });
 });
+
+describe('flat pieces', () => {
+  it('lays an earring on a plane instead of wrapping it', async () => {
+    const { flatGeometry } = await import('../../src/render/three/band');
+    const d = doc('حلق هلال', 3, 2, 4);
+    const flat = flatGeometry(d, 4);
+    expect(flat.placements).toHaveLength(6);
+    expect(flat.width).toBeCloseTo(12, 6);
+    expect(flat.height).toBeCloseTo(8, 6);
+    const xs = flat.placements.map((p) => p.x);
+    expect(Math.min(...xs) + Math.max(...xs)).toBeCloseTo(0, 6);
+    const ys = flat.placements.map((p) => p.y);
+    expect(Math.min(...ys) + Math.max(...ys)).toBeCloseTo(0, 6);
+    expect(flat.placements[0].y).toBeGreaterThan(flat.placements[flat.placements.length - 1].y);
+  });
+});

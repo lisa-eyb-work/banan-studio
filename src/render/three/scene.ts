@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { PatternDocument } from '../../core/model/document';
-import { bandGeometry, type BandGeometry } from './band';
+import { bandGeometry, flatGeometry, type BandGeometry, type FlatGeometry } from './band';
 import { bodyOf, girthOf, type PieceBody } from './piece';
 
 /**
@@ -52,7 +52,9 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   let knots: THREE.InstancedMesh | null = null;
 
   const piece: PieceBody = bodyOf(doc);
+  const flat: boolean = piece.kind === 'earring';
   let geometry: BandGeometry = bandGeometry(doc, doc.beadMm, piece.around);
+  let panel: FlatGeometry = flatGeometry(doc, doc.beadMm);
   const matrix = new THREE.Matrix4();
   const quaternion = new THREE.Quaternion();
   const scale = new THREE.Vector3();
@@ -64,6 +66,7 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
 
   const rebuild = (): void => {
     geometry = bandGeometry(doc, doc.beadMm, piece.around);
+    panel = flatGeometry(doc, doc.beadMm);
     if (body) {
       group.remove(body);
       body.geometry.dispose();
@@ -80,39 +83,60 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       knots = null;
     }
 
-    const bodyGeometry = new THREE.CylinderGeometry(
-      geometry.radius,
-      geometry.radius,
-      geometry.width + geometry.knotMm * 0.6,
-      96,
-      1,
-      true,
-    );
-    body = new THREE.Mesh(bodyGeometry, bodyMaterial);
-    body.rotation.x = Math.PI / 2;
-    group.add(body);
+    if (flat) {
+      // A hanging piece is a flat panel: a thin backing with the knots laid on it, no limb.
+      body = new THREE.Mesh(
+        new THREE.BoxGeometry(panel.width + panel.knotMm, panel.height + panel.knotMm, panel.knotMm * 0.8),
+        bodyMaterial,
+      );
+      body.position.set(0, 0, -panel.knotMm * 0.6);
+      group.add(body);
+    } else {
+      const bodyGeometry = new THREE.CylinderGeometry(
+        geometry.radius,
+        geometry.radius,
+        geometry.width + geometry.knotMm * 0.6,
+        96,
+        1,
+        true,
+      );
+      body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+      body.rotation.x = Math.PI / 2;
+      group.add(body);
 
-    const girth = girthOf(doc, piece);
-    if (piece.girthMm !== null && girth > 0) {
-      const limbRadius = Math.max(1, girth / (2 * Math.PI) - geometry.knotMm * 0.9);
-      const limbLength = Math.max(geometry.width + 34, limbRadius * 1.5);
-      limb = new THREE.Mesh(new THREE.CylinderGeometry(limbRadius, limbRadius, limbLength, 64, 1, true), limbMaterial);
-      group.add(limb);
+      const girth = girthOf(doc, piece);
+      if (piece.girthMm !== null && girth > 0) {
+        const limbRadius = Math.max(1, girth / (2 * Math.PI) - geometry.knotMm * 0.9);
+        const limbLength = Math.max(geometry.width + 34, limbRadius * 1.5);
+        limb = new THREE.Mesh(
+          new THREE.CylinderGeometry(limbRadius, limbRadius, limbLength, 64, 1, true),
+          limbMaterial,
+        );
+        group.add(limb);
+      }
     }
 
-
-    const count = geometry.placements.length;
+    const placements = flat ? panel.placements : geometry.placements;
+    const count = placements.length;
     knots = new THREE.InstancedMesh(knotGeometry, knotMaterial, Math.max(1, count));
     knots.instanceMatrix.setUsage(THREE.StaticDrawUsage);
     const colours = new Float32Array(Math.max(1, count) * 3);
     for (let index = 0; index < count; index += 1) {
-      const placement = geometry.placements[index];
-      const cos = Math.cos(placement.angle);
-      const sin = Math.sin(placement.angle);
-      radial.set(cos, 0, sin);
-      position.set(cos * geometry.radius, placement.y, sin * geometry.radius);
-      quaternion.setFromUnitVectors(axisZ, radial);
-      scale.set(1, 1, 0.62);
+      const placement = placements[index];
+      if (flat) {
+        const dot = placement as { x: number; y: number };
+        position.set(dot.x, dot.y, 0);
+        quaternion.identity();
+        scale.set(1, 1, 0.8);
+      } else {
+        const band = placement as { angle: number; y: number };
+        const cos = Math.cos(band.angle);
+        const sin = Math.sin(band.angle);
+        radial.set(cos, 0, sin);
+        position.set(cos * geometry.radius, band.y, sin * geometry.radius);
+        quaternion.setFromUnitVectors(axisZ, radial);
+        scale.set(1, 1, 0.62);
+      }
       matrix.compose(position, quaternion, scale);
       knots.setMatrixAt(index, matrix);
       const entry = doc.palette[placement.colour];
@@ -129,10 +153,16 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     group.add(knots);
     triangles = count * (knotGeometry.index ? knotGeometry.index.count / 3 : 0);
 
-    // Frame the band, not the whole body: a 22 mm choker on a 340 mm neck must not shrink to a
-    // thread. The camera keeps enough of the body in view to read what the piece is worn on.
-    const span = Math.max(geometry.width * 2.6, geometry.radius * 1.25);
-    camera.position.set(0, span * 0.45, span * 2.0);
+    // Frame the piece itself: a 22 mm choker on a 340 mm neck must not shrink to a thread, and a
+    // flat earring is framed by its own panel.
+    const span = flat
+      ? Math.max(panel.width, panel.height) * 1.6
+      : Math.max(geometry.width * 2.6, geometry.radius * 1.25);
+    if (flat) {
+      camera.position.set(0, 0, span * 1.9);
+    } else {
+      camera.position.set(0, span * 0.45, span * 2.0);
+    }
     camera.lookAt(0, 0, 0);
     camera.near = Math.max(0.1, span * 0.02);
     camera.far = span * 20;

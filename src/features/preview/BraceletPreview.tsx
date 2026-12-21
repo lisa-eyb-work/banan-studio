@@ -39,9 +39,9 @@ export function BraceletPreview({ onClose }: { onClose: () => void }): ReactElem
   const [mode, setMode] = useState<ViewMode>('cylinder');
   const [slow3d, setSlow3d] = useState(false);
   const kind = kindOf(doc);
-  // An earring is not a band: wrapping it into a tube produces a shape that is not the piece, so it
-  // keeps the 2D preview until the flat 3D panel exists (D-37).
-  const [has3d] = useState(() => threeAvailable() && kindOf(documentStore.doc) !== 'earring');
+  // Every kind now has an honest model: a band for the pieces that wrap a body, a flat panel for a
+  // hanging one (D-37).
+  const [has3d] = useState(threeAvailable);
   const title = t(`preview.title.${kind}` as 'preview.title');
   const worn = t(`preview.worn.${kind}` as 'preview.title');
   const wrap = t(`preview.wrap.${kind}` as 'preview.title');

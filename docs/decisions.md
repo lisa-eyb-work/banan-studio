@@ -189,7 +189,9 @@ commit.
   2D preview and the 3D tab does not appear for it, until a flat 3D panel for hanging pieces exists.
   A wrong model is worse than no model. The same rule fixed the camera: it frames the band rather
   than the whole body, and a finger turns the model (pointer events, so touch works), which stops the
-  idle spin while the finger is down.
+  idle spin while the finger is down. The flat panel landed later the same day: an earring is now a
+  thin backing with its knots laid on a plane (`flatGeometry`), framed by its own panel, so every kind
+  has an honest model and the 3D tab is back for all of them.
 
 - **D-38** (2026-12-21, main) — The 3D preview has a performance gate, and it measures instead of
   assuming. The scene counts its own frames per second over each second; two seconds after the model

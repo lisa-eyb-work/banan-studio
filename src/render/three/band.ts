@@ -76,3 +76,49 @@ export function bandGeometry(
     gaps,
   };
 }
+
+/**
+ * A hanging piece (an earring) is not a band: it is flat. Every knot sits on a plane at its own row
+ * and column, and the model is a panel rather than a tube. Same placements idea, no cylinder.
+ */
+export interface FlatPlacement {
+  row: number;
+  col: number;
+  /** Millimetres across, centred on zero. */
+  x: number;
+  /** Millimetres down, centred on zero. */
+  y: number;
+  colour: number;
+}
+
+export interface FlatGeometry {
+  width: number;
+  height: number;
+  knotMm: number;
+  placements: FlatPlacement[];
+  gaps: number;
+}
+
+export function flatGeometry(doc: PatternDocument, knotMm = DEFAULT_KNOT_MM): FlatGeometry {
+  const width = Math.max(1, doc.width);
+  const height = Math.max(1, doc.height);
+  const placements: FlatPlacement[] = [];
+  let gaps = 0;
+  for (let row = 0; row < doc.height; row += 1) {
+    for (let col = 0; col < doc.width; col += 1) {
+      const colour = doc.cells[row * doc.width + col];
+      if (colour === EMPTY) {
+        gaps += 1;
+        continue;
+      }
+      placements.push({
+        row,
+        col,
+        x: (col - (width - 1) / 2) * knotMm,
+        y: ((height - 1) / 2 - row) * knotMm,
+        colour,
+      });
+    }
+  }
+  return { width: width * knotMm, height: height * knotMm, knotMm, placements, gaps };
+}
