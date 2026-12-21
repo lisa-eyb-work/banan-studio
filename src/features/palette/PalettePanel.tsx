@@ -21,7 +21,7 @@ export function PalettePanel(): React.ReactElement {
       <header className="panel__header">
         <h2>{t('palette.title')}</h2>
         <span className="panel__meta">
-          <Num value={doc.palette.length} numerals={numerals} />
+          {t('palette.colours')} <Num value={doc.palette.length} numerals={numerals} />
         </span>
       </header>
 

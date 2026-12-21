@@ -104,6 +104,7 @@ export const en: Record<MessageKey, string> = {
   'tool.fill': 'Fill',
   'tool.eyedropper': 'Eyedropper',
   'tool.pan': 'Pan',
+  'palette.colours': 'Colours',
   'palette.title': 'Palette',
   'palette.active': 'Active colour',
   'palette.empty': 'No beads yet. Add your first colour.',

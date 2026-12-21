@@ -104,6 +104,7 @@ export const ar = {
   'tool.fill': 'تعبئة',
   'tool.eyedropper': 'قطّارة',
   'tool.pan': 'تحريك',
+  'palette.colours': 'ألوان',
   'palette.title': 'الباليت',
   'palette.active': 'اللون الحالي',
   'palette.empty': 'لا يوجد خرز بعد. أضف أول لون.',

@@ -55,6 +55,7 @@ export function ProductsScreen({ onClose }: { onClose: () => void }): ReactEleme
                 {product.kindAr} · {product.stitchAr}
               </p>
               <p className="product__size">
+                {t('status.size')}:{' '}
                 <Num value={product.document.width} numerals={product.document.numerals} /> ×{' '}
                 <Num value={product.document.height} numerals={product.document.numerals} />
               </p>
