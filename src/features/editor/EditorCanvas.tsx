@@ -11,6 +11,7 @@ import {
   clampOffsets,
   fitViewport,
   pinchViewport,
+  shiftForResize,
   zoomAt,
   type Viewport,
 } from '../../render/viewport';
@@ -76,6 +77,7 @@ export function EditorCanvas(): ReactElement {
     const renderer = new PatternRenderer(grid, overlay, THEME);
     rendererRef.current = renderer;
     const host = grid.parentElement as HTMLElement;
+    let lastSize = { width: 0, height: 0 };
     const applySize = (): void => {
       const rect = host.getBoundingClientRect();
       renderer.resize(rect.width, rect.height, window.devicePixelRatio || 1);
@@ -83,7 +85,18 @@ export function EditorCanvas(): ReactElement {
       if (!viewAdjustedRef.current) {
         viewportRef.current = fitViewport(doc.width, doc.height, rect.width, rect.height, 20);
         setViewport(viewportRef.current);
+      } else if (lastSize.width > 0) {
+        // The canvas changed size under a view the maker set: keep the same point of the pattern
+        // in the middle instead of leaving it where the old canvas put it.
+        const shifted = shiftForResize(
+          viewportRef.current,
+          rect.width - lastSize.width,
+          rect.height - lastSize.height,
+        );
+        viewportRef.current = clampOffsets(shifted, doc.width, doc.height, rect.width, rect.height);
+        setViewport(viewportRef.current);
       }
+      lastSize = { width: rect.width, height: rect.height };
       repaint();
     };
     applySize();

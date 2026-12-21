@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   clampOffsets,
+  shiftForResize,
   fitViewport,
   pinchViewport,
   zoomAt,
@@ -91,6 +92,27 @@ describe('clampOffsets', () => {
   it('never moves the scale', () => {
     const view: Viewport = { scale: 12.5, offsetX: -4000, offsetY: 9000 };
     expect(clampOffsets(view, 17, 87, 800, 500).scale).toBe(12.5);
+  });
+});
+
+describe('a canvas that changes size', () => {
+  it('keeps the pattern centred when the screen rotates', () => {
+    // Portrait 924×634 -> landscape 1240×480 with the maker's own zoom in place.
+    const portrait: Viewport = { scale: 14, offsetX: 300, offsetY: 40 };
+    const centreBefore = {
+      x: portrait.offsetX + (17 * portrait.scale) / 2,
+      y: portrait.offsetY + (87 * portrait.scale) / 2,
+    };
+    const shifted = shiftForResize(portrait, 1240 - 924, 480 - 634);
+    const centreAfter = {
+      x: shifted.offsetX + (17 * shifted.scale) / 2,
+      y: shifted.offsetY + (87 * shifted.scale) / 2,
+    };
+    expect(centreAfter.x - centreBefore.x).toBeCloseTo((1240 - 924) / 2, 6);
+    expect(centreAfter.y - centreBefore.y).toBeCloseTo((480 - 634) / 2, 6);
+    const clamped = clampOffsets(shifted, 17, 87, 1240, 480);
+    expect(clamped.offsetX).toBeLessThanOrEqual(1240 - 48);
+    expect(clamped.offsetY).toBeLessThanOrEqual(480 - 48);
   });
 });
 

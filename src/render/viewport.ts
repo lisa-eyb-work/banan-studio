@@ -44,6 +44,23 @@ export function pinchViewport(start: Viewport, factor: number, px: number, py: n
 }
 
 /**
+ * Keep the same point of the pattern at the centre when the canvas itself changes size — a phone
+ * rotation, the keyboard opening, or the browser toolbar collapsing. Without this the pattern
+ * keeps its old offsets and drifts towards a corner.
+ */
+export function shiftForResize(
+  viewport: Viewport,
+  deltaWidth: number,
+  deltaHeight: number,
+): Viewport {
+  return {
+    scale: viewport.scale,
+    offsetX: viewport.offsetX + deltaWidth / 2,
+    offsetY: viewport.offsetY + deltaHeight / 2,
+  };
+}
+
+/**
  * Keep the pattern reachable: at least `keepVisible` pixels of it stay on the canvas, however far
  * the maker pans or zooms. Without this a pinch can leave a blank canvas with no way back.
  */
