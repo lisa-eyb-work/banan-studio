@@ -10,9 +10,9 @@ const HEIGHT = 87;
 
 // Thread palette: the two working colours plus the background thread.
 const PALETTE = [
-  { id: 'knot-p0', code: '3866', name: 'أبيض عاجي', hex: '#F4EEE0', symbol: 'A' },
-  { id: 'knot-p1', code: '347', name: 'أحمر داكن', hex: '#A6494D', symbol: 'B' },
-  { id: 'knot-p2', code: '820', name: 'كحلي ملكي', hex: '#33538C', symbol: 'C' },
+  { id: 'knot-p0', code: '3866', name: 'بيج كريمي', hex: '#FAF6F0', symbol: 'A' },
+  { id: 'knot-p1', code: '347', name: 'سالمون غامق', hex: '#BF2D2D', symbol: 'B' },
+  { id: 'knot-p2', code: '820', name: 'أزرق ملكي غامق', hex: '#0E365C', symbol: 'C' },
 ];
 
 const BACKGROUND = 0;

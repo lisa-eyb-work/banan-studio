@@ -17,6 +17,7 @@ import {
   type PatternDocument,
   type PriceBasis,
 } from '../../core/model/document';
+import { DMC, dmcByCode } from '../../data/dmc';
 import { createPaletteEntry, duplicateHexGroups, normaliseHex } from '../../core/model/palette';
 import { formatMinorAsInput, parseAmountToMinor } from '../../core/cost/money';
 import { t, tFill } from '../../lib/i18n';
@@ -143,6 +144,29 @@ function BeadForm({ editing, doc }: BeadFormProps): React.ReactElement {
     >
       <div className="modal__card">
         <h2>{existing ? t('bead.edit') : t('bead.add')}</h2>
+
+        <label className="field">
+          <span className="field__label">{t('dmc.pick')}</span>
+          <select
+            className="field__input"
+            value={dmcByCode(code) ? dmcByCode(code)!.code : ''}
+            onChange={(event) => {
+              const picked = dmcByCode(event.target.value);
+              if (!picked) return;
+              setCode(picked.code);
+              setName(picked.nameAr);
+              setHex(picked.hex);
+            }}
+          >
+            <option value="">{t('dmc.none')}</option>
+            {DMC.map((colour) => (
+              <option key={colour.code} value={colour.code}>
+                {`${colour.code} — ${colour.nameAr}`}
+              </option>
+            ))}
+          </select>
+          <p className="field__hint">{t('dmc.approx')}</p>
+        </label>
 
         <label className="field">
           <span className="field__label">{t('bead.name')}</span>

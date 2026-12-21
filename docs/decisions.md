@@ -63,3 +63,10 @@ commit.
   row is marked on the first knot («البداية») instead. Every knot of the row is visible at once (the
   strip wraps); no horizontal scroller with cut-off ends. The row also shows how many threads it
   needs, so the maker lays them out before starting.
+- **D-20** (2026-12-21, build) — The DMC list ships 29 shades, and a shade is in it only when two
+  independent public charts agree on the code, the shade name and the colour value:
+  `https://dmc.crazyartzone.com/` and the CrossStitchCreator RGB CSV on GitHub, both retrieved
+  2026-12-21. The value is labelled approximate in the dialog because DMC publishes no
+  machine-readable RGB table; the number and the name are the verified part. A code the two sources
+  disagree on is not shipped at all (this is D-10 made concrete). The Arabic colour names are
+  authored for this app, not translations of the DMC names.
