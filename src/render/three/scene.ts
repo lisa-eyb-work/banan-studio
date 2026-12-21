@@ -81,16 +81,18 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   // the cord, with a real hole through it (the profile stops short of the axis at both poles). The
   // lathe's own normals are smooth, so no face reads as a hard triangle; the segment count is picked
   // from the piece's knot count so a 2,414-knot bracelet does not pay for a 145-knot ring's detail.
+  // A real 2 mm bead is round: 1.9 mm across the cord and 1.7 mm along it, a ratio of 1.12. An
+  // earlier profile was 1.9 by 1.0 (ratio 1.9), which read as a grain of rice rather than a bead.
   const beadProfile = [
-    new THREE.Vector2(0.16, -0.5),
-    new THREE.Vector2(0.44, -0.43),
-    new THREE.Vector2(0.72, -0.29),
-    new THREE.Vector2(0.89, -0.11),
+    new THREE.Vector2(0.16, -0.85),
+    new THREE.Vector2(0.44, -0.79),
+    new THREE.Vector2(0.72, -0.62),
+    new THREE.Vector2(0.89, -0.36),
     new THREE.Vector2(0.95, 0),
-    new THREE.Vector2(0.89, 0.11),
-    new THREE.Vector2(0.72, 0.29),
-    new THREE.Vector2(0.44, 0.43),
-    new THREE.Vector2(0.16, 0.5),
+    new THREE.Vector2(0.89, 0.36),
+    new THREE.Vector2(0.72, 0.62),
+    new THREE.Vector2(0.44, 0.79),
+    new THREE.Vector2(0.16, 0.85),
   ];
   const beadSegments = (knotCount: number): number => (knotCount > 1500 ? 12 : 18);
   const buildKnotGeometry = (knotCount: number): THREE.LatheGeometry => {
@@ -232,7 +234,7 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
         position.set(cos * geometry.radius, band.y, sin * geometry.radius);
         tangent.set(-sin, 0, cos);
         quaternion.setFromUnitVectors(axisZ, tangent);
-        scale.set(1, 1, 0.9);
+        scale.set(1, 1, 1);
       }
       matrix.compose(position, quaternion, scale);
       knots.setMatrixAt(index, matrix);

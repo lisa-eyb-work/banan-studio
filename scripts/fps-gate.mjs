@@ -1,4 +1,4 @@
-/* global document, window */
+/* global document, window, requestAnimationFrame */
 /** Measure the real frame rate of the 3D preview and of the 2D one, on this machine, and print the
  * device details next to the numbers: a frame rate without the device it was measured on is noise. */
 import { spawn } from 'node:child_process';
