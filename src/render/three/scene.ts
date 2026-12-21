@@ -14,7 +14,26 @@ export interface Scene3D {
   stats(): { drawCalls: number; triangles: number; knots: number };
   /** Frames per second over the last measured second; 0 until there is enough data. */
   fps(): number;
+  /** Multiply the current zoom. 1 keeps the whole piece in frame. */
+  zoomBy(factor: number): void;
+  /** Jump to a named angle, keeping the current zoom. */
+  setView(view: ViewPreset): void;
 }
+
+export type ViewPreset = 'front' | 'side' | 'top';
+
+/**
+ * How much of the body a product shot shows, in millimetres along the body: a wrist, a finger, a
+ * neck. The piece is never scaled to fill the frame — a 20 mm band on a 170 mm wrist has to read as
+ * a thin band — so the frame is this real span and the piece keeps its honest share of it.
+ */
+const CONTEXT_MM: Record<PieceBody['kind'], number> = {
+  bracelet: 90,
+  ring: 40,
+  choker: 120,
+  necklace: 140,
+  earring: 40,
+};
 
 /** Cheap capability check, run before the component ever creates a renderer. */
 export { supportsWebGL2 } from './support';
@@ -45,7 +64,11 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   });
   let body: THREE.Mesh | null = null;
   let limb: THREE.Mesh | null = null;
-  const limbMaterial = new THREE.MeshStandardMaterial({ color: 0xc9ab8c, roughness: 0.85, metalness: 0 });
+  const limbMaterial = new THREE.MeshStandardMaterial({
+    color: 0xc9ab8c,
+    roughness: 0.85,
+    metalness: 0,
+  });
   // A hanging piece sits on a light, neutral backing: the panel is there to hold the knots, not to be
   // a black slab behind them (the preview should read as a product, not as an editor).
   const panelMaterial = new THREE.MeshStandardMaterial({
@@ -54,7 +77,30 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     metalness: 0,
   });
 
-  const knotGeometry = new THREE.TorusGeometry(0.86, 0.52, 8, 14);
+  // A bead, not a donut and not a gem: a lathe profile that is round across and slightly flat along
+  // the cord, with a real hole through it (the profile stops short of the axis at both poles). The
+  // lathe's own normals are smooth, so no face reads as a hard triangle; the segment count is picked
+  // from the piece's knot count so a 2,414-knot bracelet does not pay for a 145-knot ring's detail.
+  const beadProfile = [
+    new THREE.Vector2(0.16, -0.5),
+    new THREE.Vector2(0.44, -0.43),
+    new THREE.Vector2(0.72, -0.29),
+    new THREE.Vector2(0.89, -0.11),
+    new THREE.Vector2(0.95, 0),
+    new THREE.Vector2(0.89, 0.11),
+    new THREE.Vector2(0.72, 0.29),
+    new THREE.Vector2(0.44, 0.43),
+    new THREE.Vector2(0.16, 0.5),
+  ];
+  const beadSegments = (knotCount: number): number => (knotCount > 1500 ? 12 : 18);
+  const buildKnotGeometry = (knotCount: number): THREE.LatheGeometry => {
+    const lathe = new THREE.LatheGeometry(beadProfile, beadSegments(knotCount));
+    // The lathe turns around +Y; the placement code points a bead's hole along +Z, so turn it once
+    // here instead of composing an extra rotation per instance.
+    lathe.rotateX(Math.PI / 2);
+    return lathe;
+  };
+  let knotGeometry = buildKnotGeometry(0);
   const knotMaterial = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.05 });
   let knots: THREE.InstancedMesh | null = null;
 
@@ -66,10 +112,39 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   const quaternion = new THREE.Quaternion();
   const scale = new THREE.Vector3();
   const position = new THREE.Vector3();
-  const radial = new THREE.Vector3();
+  const tangent = new THREE.Vector3();
   const axisZ = new THREE.Vector3(0, 0, 1);
   const colour = new THREE.Color();
   let triangles = 0;
+
+  /** Half the model's size in millimetres, the number the framing is built from. */
+  let fitRadius = 100;
+  /** Where the maker is looking from, and how far in. 1 = the whole piece in frame. */
+  const view = { azimuth: 0, elevation: 0.22, zoom: 1 };
+  const MIN_ZOOM = 0.6;
+  const MAX_ZOOM = 4;
+
+  /**
+   * Put the camera where the piece fits the frame in both directions, then move it around the piece
+   * by the view's angle and zoom. Fitting the vertical field of view alone leaves a tall piece wider
+   * than a phone screen, so the smaller of the two fields decides the distance.
+   */
+  const applyCamera = (): void => {
+    const vertical = (camera.fov * Math.PI) / 180;
+    const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * Math.max(0.1, camera.aspect));
+    const narrow = Math.min(vertical, horizontal);
+    const distance = (fitRadius * 1.12) / Math.sin(narrow / 2) / view.zoom;
+    const flatness = Math.cos(view.elevation);
+    camera.position.set(
+      distance * flatness * Math.sin(view.azimuth),
+      distance * Math.sin(view.elevation),
+      distance * flatness * Math.cos(view.azimuth),
+    );
+    camera.lookAt(0, 0, 0);
+    camera.near = Math.max(0.5, distance * 0.04);
+    camera.far = distance * 3 + fitRadius * 8;
+    camera.updateProjectionMatrix();
+  };
 
   const rebuild = (): void => {
     geometry = bandGeometry(doc, doc.beadMm, piece.around);
@@ -89,11 +164,21 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       knots.dispose();
       knots = null;
     }
+    const placements = flat ? panel.placements : geometry.placements;
+    const wantedSegments = beadSegments(placements.length);
+    if (knotGeometry.parameters.segments !== wantedSegments) {
+      knotGeometry.dispose();
+      knotGeometry = buildKnotGeometry(placements.length);
+    }
 
     if (flat) {
       // A hanging piece is a flat panel: a thin backing with the knots laid on it, no limb.
       body = new THREE.Mesh(
-        new THREE.BoxGeometry(panel.width + panel.knotMm * 1.2, panel.height + panel.knotMm * 1.2, panel.knotMm * 0.45),
+        new THREE.BoxGeometry(
+          panel.width + panel.knotMm * 1.2,
+          panel.height + panel.knotMm * 1.2,
+          panel.knotMm * 0.45,
+        ),
         panelMaterial,
       );
       body.position.set(0, 0, -panel.knotMm * 0.5);
@@ -114,7 +199,11 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       const girth = girthOf(doc, piece);
       if (piece.girthMm !== null && girth > 0) {
         const limbRadius = Math.max(1, girth / (2 * Math.PI) - geometry.knotMm * 0.9);
-        const limbLength = Math.max(geometry.width + 34, limbRadius * 1.5);
+        const limbLength = Math.max(
+          geometry.width + 34,
+          CONTEXT_MM[piece.kind] * 2.4,
+          limbRadius * 1.5,
+        );
         limb = new THREE.Mesh(
           new THREE.CylinderGeometry(limbRadius, limbRadius, limbLength, 64, 1, true),
           limbMaterial,
@@ -123,7 +212,6 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       }
     }
 
-    const placements = flat ? panel.placements : geometry.placements;
     const count = placements.length;
     knots = new THREE.InstancedMesh(knotGeometry, knotMaterial, Math.max(1, count));
     knots.instanceMatrix.setUsage(THREE.StaticDrawUsage);
@@ -139,10 +227,12 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
         const band = placement as { angle: number; y: number };
         const cos = Math.cos(band.angle);
         const sin = Math.sin(band.angle);
-        radial.set(cos, 0, sin);
+        // The bead sits on the band; its hole follows the cord, which runs around the body along the
+        // tangent at that point. Pointing the hole at the camera made every bead read as a ring.
         position.set(cos * geometry.radius, band.y, sin * geometry.radius);
-        quaternion.setFromUnitVectors(axisZ, radial);
-        scale.set(1, 1, 0.62);
+        tangent.set(-sin, 0, cos);
+        quaternion.setFromUnitVectors(axisZ, tangent);
+        scale.set(1, 1, 0.9);
       }
       matrix.compose(position, quaternion, scale);
       knots.setMatrixAt(index, matrix);
@@ -160,27 +250,29 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     group.add(knots);
     triangles = count * (knotGeometry.index ? knotGeometry.index.count / 3 : 0);
 
-    // Frame the piece itself: a 22 mm choker on a 340 mm neck must not shrink to a thread, and a
-    // flat earring is framed by its own panel.
-    const span = flat
-      ? Math.max(panel.width, panel.height) * 1.15
-      : Math.max(geometry.width * 2.6, geometry.radius * 1.25);
+    // Frame the piece itself, not the body around it: the whole piece has to sit inside the frame
+    // the moment the model opens, on any screen, and the maker zooms in from there. The radius comes
+    // from the piece's own millimetres, so a 17 cm bracelet and a 36 cm choker are both framed.
+    const contextMm = CONTEXT_MM[piece.kind];
     if (flat) {
-      camera.position.set(0, 0, span * 1.75);
+      fitRadius = Math.hypot(panel.width / 2, panel.height / 2) + contextMm * 0.25;
     } else {
-      camera.position.set(0, span * 0.45, span * 2.0);
+      const girth = girthOf(doc, piece);
+      const limbRadius =
+        piece.girthMm !== null && girth > 0
+          ? Math.max(1, girth / (2 * Math.PI) - geometry.knotMm * 0.9)
+          : geometry.radius;
+      // The body's own size decides the frame: its radius across and the context span along it.
+      fitRadius = Math.hypot(
+        Math.max(geometry.radius, limbRadius) + geometry.knotMm,
+        Math.max(geometry.width, contextMm) / 2,
+      );
     }
-    camera.lookAt(0, 0, 0);
-    camera.near = Math.max(0.1, span * 0.02);
-    camera.far = span * 20;
-    camera.updateProjectionMatrix();
+    applyCamera();
   };
 
   rebuild();
 
-  const reduceMotion =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let frame = 0;
   let running = true;
   let last = 0;
@@ -201,7 +293,6 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     }
     if (time - last < 1000 / 45) return;
     last = time;
-    if (idleSpin) group.rotation.y += 0.004;
     renderer.render(scene, camera);
   };
 
@@ -217,17 +308,29 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   document.addEventListener('visibilitychange', onVisibility);
   frame = requestAnimationFrame(loop);
 
-  // Turn the model with a finger. Pointer events cover mouse, pen and touch, so the same drag works
-  // on a phone and on a desktop; the idle spin stops while a finger is down so the piece holds still.
+  // One finger turns the piece, two fingers pinch to zoom. Pointer events cover mouse, pen and touch,
+  // so the same gestures work on a phone and on a desktop. There is no idle spin: the maker sets the
+  // angle, and a piece that drifts on its own cannot be held at the angle they chose.
+  const pointers = new Map<number, { x: number; y: number }>();
   let dragging = false;
   let lastX = 0;
-  // A flat piece starts straight on and stays there until a finger turns it: a product shot, not a
-  // spinning turntable. A band keeps its slow idle turn.
-  let idleSpin = !reduceMotion && !flat;
+  let lastY = 0;
+  let pinchSpan = 0;
+  const spread = (): number => {
+    const [first, second] = [...pointers.values()];
+    if (!first || !second) return 0;
+    return Math.hypot(first.x - second.x, first.y - second.y);
+  };
   const onPointerDown = (event: PointerEvent): void => {
-    dragging = true;
-    lastX = event.clientX;
-    idleSpin = false;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size >= 2) {
+      pinchSpan = spread();
+      dragging = false;
+    } else {
+      dragging = true;
+      lastX = event.clientX;
+      lastY = event.clientY;
+    }
     try {
       (event.target as Element).setPointerCapture?.(event.pointerId);
     } catch {
@@ -235,14 +338,32 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     }
   };
   const onPointerMove = (event: PointerEvent): void => {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size >= 2) {
+      const next = spread();
+      if (pinchSpan > 0 && next > 0) {
+        view.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, (view.zoom * next) / pinchSpan));
+        pinchSpan = next;
+        applyCamera();
+        renderer.render(scene, camera);
+      }
+      return;
+    }
     if (!dragging) return;
     const dx = event.clientX - lastX;
+    const dy = event.clientY - lastY;
     lastX = event.clientX;
-    group.rotation.y += dx * 0.012;
+    lastY = event.clientY;
+    view.azimuth -= dx * 0.01;
+    view.elevation = Math.min(1.3, Math.max(-1.3, view.elevation + dy * 0.008));
+    applyCamera();
     renderer.render(scene, camera);
   };
-  const onPointerUp = (): void => {
-    dragging = false;
+  const onPointerUp = (event: PointerEvent): void => {
+    pointers.delete(event.pointerId);
+    if (pointers.size < 2) pinchSpan = 0;
+    if (pointers.size === 0) dragging = false;
   };
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
@@ -254,12 +375,36 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     resize(width: number, height: number): void {
       if (width === 0 || height === 0) return;
       renderer.setSize(width, height, false);
+      // `setSize(..., false)` leaves the element's CSS size to its width/height attributes, which
+      // are device pixels. On a 2x phone that made the canvas twice the stage, clipped to its
+      // top-left quarter: the model looked half off-frame and the page grew wider than the screen.
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
       camera.aspect = width / height;
-      camera.updateProjectionMatrix();
+      applyCamera();
       renderer.render(scene, camera);
     },
     fps(): number {
       return measuredFps;
+    },
+    zoomBy(factor: number): void {
+      view.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, view.zoom * factor));
+      applyCamera();
+      renderer.render(scene, camera);
+    },
+    setView(preset: ViewPreset): void {
+      if (preset === 'front') {
+        view.azimuth = 0;
+        view.elevation = 0.16;
+      } else if (preset === 'side') {
+        view.azimuth = Math.PI / 2;
+        view.elevation = 0.16;
+      } else {
+        view.azimuth = 0;
+        view.elevation = 1.25;
+      }
+      applyCamera();
+      renderer.render(scene, camera);
     },
     setDocument(next: PatternDocument): void {
       if (next === doc) return;

@@ -14,7 +14,13 @@ const browser = await puppeteer.launch({
 });
 const page = await browser.newPage();
 await page.setBypassServiceWorker(true);
-await page.setViewport({ width: 393, height: 852, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await page.setViewport({
+  width: 393,
+  height: 852,
+  deviceScaleFactor: 2,
+  isMobile: true,
+  hasTouch: true,
+});
 await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'networkidle0' });
 await new Promise((r) => setTimeout(r, 900));
 const out = await page.evaluate(() => {

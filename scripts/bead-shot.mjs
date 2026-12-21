@@ -1,4 +1,4 @@
-/* global document, window */
+/* global document */
 import { spawn } from 'node:child_process';
 import puppeteer from 'puppeteer-core';
 const PORT = 4254;
@@ -14,7 +14,13 @@ const browser = await puppeteer.launch({
 });
 const page = await browser.newPage();
 await page.setBypassServiceWorker(true);
-await page.setViewport({ width: 393, height: 852, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await page.setViewport({
+  width: 393,
+  height: 852,
+  deviceScaleFactor: 2,
+  isMobile: true,
+  hasTouch: true,
+});
 page.on('pageerror', (e) => console.log('pageerror:', e.message));
 await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'networkidle0' });
 await new Promise((r) => setTimeout(r, 900));
@@ -26,7 +32,11 @@ const viaSheet = await page.evaluate(() => {
   const row = [...document.querySelectorAll('.sheet__row')].find((b) =>
     (b.textContent || '').includes('المنتجات'),
   );
-  if (!row) return 'no row: ' + [...document.querySelectorAll('.sheet__row')].map((b) => b.textContent).join(' | ');
+  if (!row)
+    return (
+      'no row: ' +
+      [...document.querySelectorAll('.sheet__row')].map((b) => b.textContent).join(' | ')
+    );
   row.click();
   return 'sheet ok';
 });
@@ -36,7 +46,11 @@ const opened = await page.evaluate(() => {
   const card = [...document.querySelectorAll('.product')].find((c) =>
     (c.textContent || '').includes('إسورة عريضة'),
   );
-  if (!card) return 'no card: ' + [...document.querySelectorAll('.product')].map((c) => c.textContent.slice(0, 20)).join(' | ');
+  if (!card)
+    return (
+      'no card: ' +
+      [...document.querySelectorAll('.product')].map((c) => c.textContent.slice(0, 20)).join(' | ')
+    );
   card.querySelector('button')?.click();
   return 'opened';
 });

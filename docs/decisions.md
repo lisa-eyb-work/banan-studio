@@ -214,3 +214,27 @@ commit.
   left about 11 px of the closed sheet inside the viewport, painting a rounded edge under the bar and
   taking taps in that band. Closed now also means `visibility: hidden` and `pointer-events: none`, with
   the visibility step delayed by the slide, so the animation is unchanged and nothing is left behind.
+
+- **D-40** (2026-12-21, build) — The 3D preview shows a bead, at its real size, on the body it is worn
+  on, and the maker moves the camera. Four reports from the phone landed at once and three of them
+  had one cause each.
+  *The bead.* It was a torus with a wide hole pointing along the radius, so every bead read as a ring
+  seen face-on, and 8x14 segments made the faces hard triangles. It is now a lathe profile — round
+  across, slightly flat along the cord, with a real hole through it — turned so the hole follows the
+  cord (the tangent at that point on the band), with the lathe's own smooth normals. Segments come
+  from the knot count (18 up to 1,500 knots, 12 above), so a 2,414-knot bracelet draws about 460k
+  triangles instead of paying a 145-knot ring's detail 2,414 times.
+  *The frame.* The model is never scaled to fill the frame. The frame is a real span of the body — a
+  wrist 90 mm, a finger 40, a neck 120-140 — and the camera sits at the distance where that span fits
+  the smaller of the two fields of view. A 20 mm band on a 170 mm wrist therefore reads as a thin
+  band, which is the whole point; zooming in is the maker's move, not the default's.
+  *The dialog wider than the screen.* `renderer.setSize(w, h, false)` leaves the canvas's CSS size to
+  its width/height attributes, which are device pixels: on a 2x phone the canvas was twice the stage,
+  clipped to its top-left quarter. That is why the model looked half off-frame and the page grew
+  wider than the viewport (Chrome then shrank the whole page). The canvas now gets an explicit CSS
+  size, and `.preview__stage--3d` is a 560x420 product frame on a wide screen instead of a 950x320
+  letterbox.
+  *The controls.* Two visible zoom buttons beside three angles (front, side, top), because a pinch
+  with no button beside it is invisible on a phone; one finger orbits, two fingers pinch, and the
+  idle spin is gone so the piece holds the angle the maker chose.
+

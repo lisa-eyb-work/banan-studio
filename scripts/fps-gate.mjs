@@ -17,12 +17,20 @@ const browser = await puppeteer.launch({
 });
 const page = await browser.newPage();
 await page.setBypassServiceWorker(true);
-await page.setViewport({ width: 390, height: 800, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await page.setViewport({
+  width: 390,
+  height: 800,
+  deviceScaleFactor: 2,
+  isMobile: true,
+  hasTouch: true,
+});
 await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'networkidle0' });
 await new Promise((r) => setTimeout(r, 900));
 const tap = async (text) => {
   const ok = await page.evaluate((needle) => {
-    const el = [...document.querySelectorAll('button')].find((b) => (b.textContent ?? '').includes(needle));
+    const el = [...document.querySelectorAll('button')].find((b) =>
+      (b.textContent ?? '').includes(needle),
+    );
     if (!el) return false;
     el.click();
     return true;
@@ -50,7 +58,9 @@ const sample = () =>
 
 await tap('المنتجات');
 await page.evaluate(() => {
-  const card = [...document.querySelectorAll('.product')].find((c) => (c.textContent ?? '').includes('تشوكر'));
+  const card = [...document.querySelectorAll('.product')].find((c) =>
+    (c.textContent ?? '').includes('تشوكر'),
+  );
   card?.querySelector('button')?.click();
 });
 await new Promise((r) => setTimeout(r, 1200));

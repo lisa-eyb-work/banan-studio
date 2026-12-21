@@ -1,4 +1,4 @@
-/* global document, window, performance, requestAnimationFrame */
+/* global document, window, getComputedStyle, PointerEvent, requestAnimationFrame */
 import { spawn } from 'node:child_process';
 import puppeteer from 'puppeteer-core';
 const PORT = 4253;
@@ -18,7 +18,13 @@ for (const [w, h, tag] of [
 ]) {
   const page = await browser.newPage();
   await page.setBypassServiceWorker(true);
-  await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await page.setViewport({
+    width: w,
+    height: h,
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+  });
   await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: 'networkidle0' });
   await new Promise((r) => setTimeout(r, 1000));
   const geom = await page.evaluate(() => {
@@ -36,8 +42,6 @@ for (const [w, h, tag] of [
         z: cs.zIndex,
       };
     };
-    const hits = [];
-    for (const y of [h => h - 4, h => h - 20]) void y;
     return {
       vh: window.innerHeight,
       quickbar: box('.quickbar'),
@@ -78,7 +82,8 @@ for (const [w, h, tag] of [
     };
     requestAnimationFrame(loop);
     touch('pointerdown', rect.left + 60, rect.top + 120);
-    for (let i = 1; i <= 60; i += 1) touch('pointermove', rect.left + 60 + i * 2, rect.top + 120 + i);
+    for (let i = 1; i <= 60; i += 1)
+      touch('pointermove', rect.left + 60 + i * 2, rect.top + 120 + i);
     touch('pointerup', rect.left + 180, rect.top + 180);
   });
   await new Promise((r) => setTimeout(r, 1800));
@@ -86,7 +91,16 @@ for (const [w, h, tag] of [
   const sorted = [...frames].sort((a, b) => a - b);
   const avg = frames.reduce((a, b) => a + b, 0) / frames.length;
   const p95 = sorted[Math.floor(sorted.length * 0.95)];
-  console.log(tag, JSON.stringify({ geom, frames: frames.length, avgMs: +avg.toFixed(1), p95Ms: +p95.toFixed(1), maxMs: +Math.max(...frames).toFixed(1) }));
+  console.log(
+    tag,
+    JSON.stringify({
+      geom,
+      frames: frames.length,
+      avgMs: +avg.toFixed(1),
+      p95Ms: +p95.toFixed(1),
+      maxMs: +Math.max(...frames).toFixed(1),
+    }),
+  );
   await page.screenshot({ path: `/downloads/bead-${tag}.png` });
   await page.screenshot({
     path: `/downloads/bead-${tag}-bottom.png`,

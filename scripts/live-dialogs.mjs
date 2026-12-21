@@ -2,7 +2,6 @@
 /** Two mobile dialogs: the Arabic-text dialog and the add-colour dialog, at 390x800 with touch. */
 import puppeteer from 'puppeteer-core';
 
-
 const browser = await puppeteer.launch({
   executablePath: '/usr/bin/google-chrome',
   headless: true,

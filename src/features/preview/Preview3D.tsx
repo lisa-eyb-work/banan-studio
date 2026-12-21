@@ -81,6 +81,35 @@ export function Preview3D({ onSlow }: { onSlow?: (fps: number) => void }): React
       <div className="preview__stage preview__stage--3d" ref={hostRef}>
         <canvas ref={canvasRef} />
       </div>
+      {/* Two visible zoom buttons next to the angles: a pinch is a gesture, and a gesture with no
+          button beside it is invisible on a phone. */}
+      <div className="preview__view" role="group" aria-label={t('preview.view')}>
+        <button type="button" className="chip" onClick={() => sceneRef.current?.setView('front')}>
+          {t('preview.viewFront')}
+        </button>
+        <button type="button" className="chip" onClick={() => sceneRef.current?.setView('side')}>
+          {t('preview.viewSide')}
+        </button>
+        <button type="button" className="chip" onClick={() => sceneRef.current?.setView('top')}>
+          {t('preview.viewTop')}
+        </button>
+        <button
+          type="button"
+          className="chip preview__zoom"
+          aria-label={t('preview.zoomOut')}
+          onClick={() => sceneRef.current?.zoomBy(1 / 1.35)}
+        >
+          <span aria-hidden="true">−</span>
+        </button>
+        <button
+          type="button"
+          className="chip preview__zoom"
+          aria-label={t('preview.zoomIn')}
+          onClick={() => sceneRef.current?.zoomBy(1.35)}
+        >
+          <span aria-hidden="true">+</span>
+        </button>
+      </div>
       {stats ? (
         <p className="preview__stats" aria-live="polite">
           {t('preview.threeStats')}: <Num value={stats.knots} numerals={numerals} />{' '}
