@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { PatternDocument } from '../../core/model/document';
 import { bandGeometry, type BandGeometry } from './band';
-import { bodyOf, type PieceBody } from './piece';
+import { bodyOf, girthOf, type PieceBody } from './piece';
 
 /**
  * The 3D preview: one instanced knot mesh for the whole band, coloured from the palette, on a
@@ -42,6 +42,8 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     metalness: 0,
   });
   let body: THREE.Mesh | null = null;
+  let limb: THREE.Mesh | null = null;
+  const limbMaterial = new THREE.MeshStandardMaterial({ color: 0xc9ab8c, roughness: 0.85, metalness: 0 });
 
   const knotGeometry = new THREE.TorusGeometry(0.86, 0.52, 8, 14);
   const knotMaterial = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.05 });
@@ -65,6 +67,11 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       body.geometry.dispose();
       body = null;
     }
+    if (limb) {
+      group.remove(limb);
+      limb.geometry.dispose();
+      limb = null;
+    }
     if (knots) {
       group.remove(knots);
       knots.dispose();
@@ -82,6 +89,14 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     body = new THREE.Mesh(bodyGeometry, bodyMaterial);
     body.rotation.x = Math.PI / 2;
     group.add(body);
+
+    const girth = girthOf(doc, piece);
+    if (piece.girthMm !== null && girth > 0) {
+      const limbRadius = Math.max(1, girth / (2 * Math.PI) - geometry.knotMm * 0.9);
+      const limbLength = Math.max(geometry.width + 34, limbRadius * 1.5);
+      limb = new THREE.Mesh(new THREE.CylinderGeometry(limbRadius, limbRadius, limbLength, 64, 1, true), limbMaterial);
+      group.add(limb);
+    }
 
 
     const count = geometry.placements.length;

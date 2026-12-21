@@ -172,5 +172,7 @@ commit.
   from the piece's own name (سوار/إسورة, تشوكر, عقد, خاتم, حلق), gives the body's real girth (wrist
   170 mm, neck 360 mm, finger 58 mm, none for an earring), and `bandGeometry` takes the around-axis
   as an argument. `tests/unit/piece.test.ts` fails the build if the bracelet and the choker ever come
-  out at the same size. The reference body mesh itself (a limb at that girth) is the next step: the
-  first attempt did not appear in the render, so it was pulled rather than shipped unseen.
+  out at the same size. The reference body is a limb cylinder at that girth, drawn under the knots: the first attempt was
+  invisible because it was rotated onto the camera axis, so the limb ran towards the viewer and hid
+  behind the band instead of standing as an arm. Unrotated, the arm stands along the band's own axis
+  and the 170.4 mm bracelet reads as a bracelet on a wrist.
