@@ -69,14 +69,14 @@ export class PatternRenderer {
     this.draw();
   }
 
-  setDocument(doc: PatternDocument): void {
+  setDocument(doc: PatternDocument, draw = true): void {
     this.doc = doc;
-    this.draw();
+    if (draw) this.draw();
   }
 
-  setViewport(viewport: Viewport): void {
+  setViewport(viewport: Viewport, draw = true): void {
     this.viewport = viewport;
-    this.draw();
+    if (draw) this.draw();
   }
 
   getViewport(): Viewport {
@@ -89,6 +89,11 @@ export class PatternRenderer {
 
   draw(overlayState?: OverlayState): void {
     const ctx = this.grid;
+    // Clear the whole backing store in device pixels, not the CSS box: if the element grew or the
+    // ratio changed between two frames, a smaller clear leaves the old picture showing below the
+    // new one, which on a phone looks like a second, smeared copy of the piece.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, this.gridCanvas.width, this.gridCanvas.height);
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.fillStyle = this.theme.background;
     ctx.fillRect(0, 0, this.width, this.height);

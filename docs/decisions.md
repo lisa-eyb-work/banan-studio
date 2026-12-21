@@ -136,3 +136,19 @@ commit.
   right and the height on the left and a reader can take the pair either way. One component
   (`src/ui/SizeLabel.tsx`) draws every size in the app, and `tests/unit/size-label.test.ts` fails the
   build if a card prints the height first or drops the words.
+
+- **D-31** (2026-12-21, Ahmed) — A drag on a phone must leave one clean drawing, not a smear. The
+  canvas now clears the whole backing store in device pixels (`setTransform(1,0,0,1,0,0)` then
+  `clearRect(0,0,width,height)`) instead of clearing the transformed, DPR-scaled rectangle, and a
+  gesture frame is coalesced: `setDocument(doc, false)` and `setViewport(viewport, false)` only mark
+  state, and one `requestAnimationFrame` runs a single `draw()`. A `touchmove` burst can therefore
+  never queue two paints that each accumulate the DPR transform. `scripts/touch-repro.mjs` drives
+  real touch events (CDP `Input.dispatchTouchEvent`) through two drags and asserts the canvas buffer
+  still equals CSS size × DPR.
+- **D-32** (2026-12-21, Ahmed) — Nothing may paint outside the mobile sheet. Ahmed saw a small white
+  bump escape from the tabs bar into the canvas on his phone. The sheet's children are clipped to the
+  sheet (`overflow: hidden; isolation: isolate` on `.sidebar` in the phone media query), so a child
+  that paints to its own rounded edge (the active tab) cannot leave a sliver outside the sheet's
+  corner. Measured in Chrome at 360, 364, 412 and 768 px: every white child stays inside its parent
+  and inside the viewport, so the bump was not reproducible off-device; the clip is the guard, and
+  the search continues on Ahmed's own phone.

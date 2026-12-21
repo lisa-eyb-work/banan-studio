@@ -434,6 +434,11 @@
     z-index: 10;
     transform: translateY(calc(100% + 100px));
     transition: transform 180ms ease;
+    /* The sheet is a rounded card: clip its children to that card. Without this, a child that
+       paints to its own rounded edge (the active tab) can leave a white sliver outside the
+       sheet's corner on a phone. */
+    overflow: hidden;
+    isolation: isolate;
   }
 
   .sidebar--open {

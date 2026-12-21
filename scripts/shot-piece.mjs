@@ -24,15 +24,19 @@ await page.evaluate(() => {
     ?.click();
 });
 await new Promise((r) => setTimeout(r, 800));
-const res = await page.evaluate((wanted, wantBlank) => {
-  const card = [...document.querySelectorAll('.product')].find((c) =>
-    (c.textContent || '').includes(wanted),
-  );
-  if (!card) return 'no card';
-  const buttons = [...card.querySelectorAll('button')];
-  (wantBlank ? buttons[1] : buttons[0])?.click();
-  return 'clicked';
-}, name, blank === 'blank');
+const res = await page.evaluate(
+  (wanted, wantBlank) => {
+    const card = [...document.querySelectorAll('.product')].find((c) =>
+      (c.textContent || '').includes(wanted),
+    );
+    if (!card) return 'no card';
+    const buttons = [...card.querySelectorAll('button')];
+    (wantBlank ? buttons[1] : buttons[0])?.click();
+    return 'clicked';
+  },
+  name,
+  blank === 'blank',
+);
 await new Promise((r) => setTimeout(r, 1500));
 await page.screenshot({ path: out });
 console.log(name, res, '->', out);

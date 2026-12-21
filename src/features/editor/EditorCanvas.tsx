@@ -59,17 +59,25 @@ export function EditorCanvas(): ReactElement {
   const setActiveColor = useUi((state) => state.setActiveColor);
   const setTool = useUi((state) => state.setTool);
 
+  // One paint per frame, never one per touch event. A finger drag fires move events faster than
+  // the canvas can be painted, and painting synchronously inside the handler meant several full
+  // repaints per frame: on a phone that tears the canvas, and the piece appears to smear.
+  const frameRef = useRef(0);
   const repaint = useCallback(() => {
-    const renderer = rendererRef.current;
-    if (!renderer) return;
-    renderer.setDocument(documentStore.doc);
-    renderer.setViewport(viewportRef.current);
-    renderer.draw({
-      pointer: useUi.getState().status
-        ? { row: useUi.getState().status!.row, col: useUi.getState().status!.col }
-        : null,
-      selection: null,
-      showGrid: useUi.getState().showGrid,
+    if (frameRef.current !== 0) return;
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = 0;
+      const renderer = rendererRef.current;
+      if (!renderer) return;
+      renderer.setDocument(documentStore.doc, false);
+      renderer.setViewport(viewportRef.current, false);
+      renderer.draw({
+        pointer: useUi.getState().status
+          ? { row: useUi.getState().status!.row, col: useUi.getState().status!.col }
+          : null,
+        selection: null,
+        showGrid: useUi.getState().showGrid,
+      });
     });
   }, []);
 
@@ -120,6 +128,7 @@ export function EditorCanvas(): ReactElement {
     return () => {
       observer.disconnect();
       unsubscribe();
+      if (frameRef.current !== 0) cancelAnimationFrame(frameRef.current);
     };
   }, [repaint]);
 
