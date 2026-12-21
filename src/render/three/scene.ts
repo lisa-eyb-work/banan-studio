@@ -35,7 +35,7 @@ export type ViewPreset = 'front' | 'side' | 'top';
 const HEAD_SCALE = 46;
 const HEAD_EAR = { x: 1.56, y: 0.74, z: 0.26 };
 /** The radius of the gentle curve a hanging piece takes in the wrapped view, in millimetres. */
-const PANEL_BEND = 90;
+const PANEL_BEND = 40;
 const HEAD_URL = 'models/head.glb';
 
 /**
@@ -92,7 +92,13 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   });
   let body: THREE.Mesh | null = null;
   let limb: THREE.Mesh | null = null;
+  const threadMaterial = new THREE.MeshStandardMaterial({
+    color: 0x6b5544,
+    roughness: 0.95,
+    metalness: 0,
+  });
   let backing: THREE.Mesh | null = null;
+  let thread: THREE.InstancedMesh | null = null;
   let mode: ViewMode = 'three';
   let placementCount = 0;
   // The hanging assembly: the ear, and the hanger the piece swings from.
@@ -261,36 +267,128 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   };
 
   /**
-   * The backing of a hanging piece: one quad per occupied cell, so the backing follows the piece's
-   * own outline instead of being a rectangle behind it. `bend` wraps it to the piece's gentle curve,
-   * the same curve the beads take in the wrapped view.
+   * The backing of a hanging piece: one continuous surface, cut to the outline of the occupied
+   * cells. The outline is traced around the occupied cells (the chart is a grid, so the edge steps,
+   * the way a beaded piece's edge steps) and triangulated as one shape, holes included. A quad per
+   * cell left a grid of squares behind the beads; this leaves a single felt shape (D-43).
    */
   const buildBacking = (bend: number): THREE.Mesh => {
-    // Exactly one cell wide, no margin: the beads draw the outline, the backing only closes the gaps
-    // between them. A margin turned the piece's stepped chart edge into a visible slab.
-    const half = panel.knotMm * 0.4;
-    const points: number[] = [];
-    const put = (x: number, y: number): void => {
-      const angle = bend > 0 ? x / bend : 0;
-      points.push(
-        bend > 0 ? bend * Math.sin(angle) : x,
-        y,
-        (bend > 0 ? bend * (1 - Math.cos(angle)) : 0) - panel.knotMm * 0.75,
-      );
+    const mm = panel.knotMm;
+    const width = Math.max(1, Math.round(panel.width / mm));
+    const height = Math.max(1, Math.round(panel.height / mm));
+    const taken = new Set(panel.placements.map((dot) => dot.row * width + dot.col));
+    const at = (row: number, col: number): boolean =>
+      row >= 0 && col >= 0 && row < height && col < width && taken.has(row * width + col);
+    const left = (col: number): number => (col - width / 2) * mm;
+    const right = (col: number): number => (col + 1 - width / 2) * mm;
+    const top = (row: number): number => (height / 2 - row) * mm;
+    const bottom = (row: number): number => (height / 2 - row - 1) * mm;
+    // Directed boundary edges, wound so the piece is on the left of each one.
+    const edges = new Map<string, [number, number]>();
+    const add = (ax: number, ay: number, bx: number, by: number): void => {
+      edges.set(`${ax},${ay}`, [bx, by]);
     };
-    for (const dot of panel.placements) {
-      const y = dot.y - panel.height / 2 - 0.6;
-      put(dot.x - half, y - half);
-      put(dot.x + half, y - half);
-      put(dot.x + half, y + half);
-      put(dot.x - half, y - half);
-      put(dot.x + half, y + half);
-      put(dot.x - half, y + half);
+    for (let row = 0; row < height; row += 1) {
+      for (let col = 0; col < width; col += 1) {
+        if (!at(row, col)) continue;
+        if (!at(row - 1, col)) add(left(col), top(row), right(col), top(row));
+        if (!at(row, col + 1)) add(right(col), top(row), right(col), bottom(row));
+        if (!at(row + 1, col)) add(right(col), bottom(row), left(col), bottom(row));
+        if (!at(row, col - 1)) add(left(col), bottom(row), left(col), top(row));
+      }
     }
+    const loops: THREE.Vector2[][] = [];
+    while (edges.size > 0) {
+      const [start] = edges.keys();
+      const loop: THREE.Vector2[] = [];
+      let cursor = start;
+      for (let guard = 0; guard < 4000; guard += 1) {
+        const next = edges.get(cursor);
+        if (!next) break;
+        edges.delete(cursor);
+        const [x, y] = cursor.split(',').map(Number);
+        loop.push(new THREE.Vector2(x, y));
+        cursor = `${next[0]},${next[1]}`;
+        if (cursor === start) break;
+      }
+      if (loop.length >= 3) loops.push(loop);
+    }
+    // The largest loop is the outline; any other loop inside it is a hole.
+    loops.sort((a, b) => Math.abs(THREE.ShapeUtils.area(b)) - Math.abs(THREE.ShapeUtils.area(a)));
+    const [contour, ...holes] = loops;
+    const flat = [...(contour ?? []), ...holes.flat()];
     const shape = new THREE.BufferGeometry();
+    if (flat.length < 3) return new THREE.Mesh(shape, backingMaterial);
+    const bendTo = (x: number): [number, number] => {
+      const angle = bend > 0 ? x / bend : 0;
+      return [
+        bend > 0 ? bend * Math.sin(angle) : x,
+        (bend > 0 ? bend * (1 - Math.cos(angle)) : 0) - mm * 0.45,
+      ];
+    };
+    const points: number[] = [];
+    for (const point of flat) {
+      const [x, z] = bendTo(point.x);
+      // The mesh hangs from the panel's top, the same shift the beads take.
+      points.push(x, point.y - panel.height / 2 - 0.6, z);
+    }
+    const index = THREE.ShapeUtils.triangulateShape(contour ?? [], holes);
     shape.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+    shape.setIndex(index.flat());
     shape.computeVertexNormals();
     return new THREE.Mesh(shape, backingMaterial);
+  };
+
+  /**
+   * The thread: one strand through every run of beads in a row, so the beads read as strung tight
+   * instead of floating apart. The beads are pulled together along the thread as well.
+   */
+  const buildThread = (bend: number): THREE.InstancedMesh => {
+    const mm = panel.knotMm;
+    const rows = new Map<number, number[]>();
+    for (const dot of panel.placements) {
+      const list = rows.get(dot.row);
+      if (list) list.push(dot.col);
+      else rows.set(dot.row, [dot.col]);
+    }
+    const runs: { from: number; to: number; y: number }[] = [];
+    const rowsTall = Math.max(1, Math.round(panel.height / mm));
+    const colsWide = Math.max(1, Math.round(panel.width / mm));
+    for (const [row, cols] of rows) {
+      cols.sort((a, b) => a - b);
+      let from = cols[0];
+      let previous = cols[0];
+      for (const col of [...cols.slice(1), Number.NaN]) {
+        if (col !== previous + 1) {
+          runs.push({ from, to: previous, y: ((rowsTall - 1) / 2 - row) * mm });
+          from = col;
+        }
+        previous = col;
+      }
+    }
+    const geometry = new THREE.CylinderGeometry(0.24, 0.24, 1, 6);
+    geometry.rotateZ(Math.PI / 2);
+    const mesh = new THREE.InstancedMesh(geometry, threadMaterial, Math.max(1, runs.length));
+    const matrix = new THREE.Matrix4();
+    const position = new THREE.Vector3();
+    const quaternion = new THREE.Quaternion();
+    const scale = new THREE.Vector3();
+    runs.forEach((run, index) => {
+      const x1 = (run.from - (colsWide - 1) / 2) * mm - mm * 0.34;
+      const x2 = (run.to - (colsWide - 1) / 2) * mm + mm * 0.34;
+      const mid = (x1 + x2) / 2;
+      const angle = bend > 0 ? mid / bend : 0;
+      position.set(
+        bend > 0 ? bend * Math.sin(angle) : mid,
+        run.y - panel.height / 2 - 0.6,
+        (bend > 0 ? bend * (1 - Math.cos(angle)) : 0) - mm * 0.12,
+      );
+      scale.set(Math.max(0.1, x2 - x1), 1, 1);
+      matrix.compose(position, quaternion, scale);
+      mesh.setMatrixAt(index, matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    return mesh;
   };
 
   const rebuild = (): void => {
@@ -310,6 +408,12 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       group.remove(backing);
       backing.geometry.dispose();
       backing = null;
+    }
+    if (thread) {
+      thread.parent?.remove(thread);
+      thread.geometry.dispose();
+      thread.dispose();
+      thread = null;
     }
     if (knots) {
       // The beads hang off the pivot in the model view, so they are not always a child of the group.
@@ -344,8 +448,11 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     if (flat && mode !== 'three') {
       // A hanging piece away from the head: its own felt backing, cut to the piece's outline, and in
       // the wrapped view the gentle curve the piece takes as it hangs. No rectangle behind it.
-      backing = buildBacking(mode === 'wrap' ? PANEL_BEND : 0);
+      const bend = mode === 'wrap' ? PANEL_BEND : 0;
+      backing = buildBacking(bend);
       group.add(backing);
+      thread = buildThread(bend);
+      group.add(thread);
     } else if (flat) {
       // The model view: the head, the ear wire and the drop, all at their real sizes (D-42).
       const assembly = new THREE.Group();
@@ -380,9 +487,6 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       pivot.add(swingGroup);
       assembly.add(pivot);
       loadHead();
-      const top = pivot.position.y + 34;
-      const bottom = pivot.position.y - 0.6 - panel.height - 8;
-      target.set(pivot.position.x, (top + bottom) / 2, 0);
       earAssembly = assembly;
       group.add(assembly);
     } else if (mode !== 'flat') {
@@ -442,7 +546,8 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
         // along the row, so the bead is turned a quarter turn and its hole lies across the piece
         // instead of staring at the camera. On the curved view the row turns with the curve.
         quaternion.setFromAxisAngle(rowAxis, Math.PI / 2 + angle);
-        scale.set(1, 1, 1);
+        // Stretched a tenth along its hole so it meets its neighbour: the beads are strung tight.
+        scale.set(1, 1, 1.1);
       } else {
         const band = placement as { angle: number; y: number };
         const cos = Math.cos(band.angle);
@@ -490,10 +595,13 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     const contextMm = CONTEXT_MM[piece.kind];
     if (flat && mode === 'three') {
       // The drop and the lobe it hangs from, at their real sizes; the head is cropped around them.
-      const top = HEAD_EAR.y * HEAD_SCALE + 34;
-      const bottom = HEAD_EAR.y * HEAD_SCALE - 13 - panel.height - 6;
+      // Far enough back that the head reads as a head (chin to crown), not as skin and a neck: the
+      // drop is small at this distance, and the zoom button is how the maker gets closer.
+      const top = 105;
+      const bottom = -50;
       fitHalfHeight = (top - bottom) / 2;
-      fitHalfWidth = Math.max(34, panel.width / 2 + 16);
+      fitHalfWidth = Math.max(52, panel.width / 2 + 16);
+      target.set(HEAD_EAR.x * HEAD_SCALE * 0.7, 15, 0);
     } else if (onPlane) {
       // Laid flat, or wrapped on its own curve: the frame is the beads' own extent, not the chart's
       // bounding box, so an empty top row cannot push the piece out of frame.
@@ -680,7 +788,8 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       mode = next;
       // A flat or wrapped view is looked at face on; the model view keeps the piece's own angle.
       if (next !== 'three') {
-        view.azimuth = 0;
+        // A hanging piece's wrapped view is looked at from the side, or the curve reads as flat.
+        view.azimuth = flat && next === 'wrap' ? 0.5 : 0;
         view.elevation = 0.12;
       } else {
         view.azimuth = flat ? 1.15 : 0;
@@ -707,6 +816,7 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
         if (child instanceof THREE.Mesh) child.geometry.dispose();
       });
       bodyMaterial.dispose();
+      threadMaterial.dispose();
       backingMaterial.dispose();
       innerEarMaterial.dispose();
       conchaMaterial.dispose();
