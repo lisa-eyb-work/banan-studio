@@ -1,0 +1,14 @@
+# Demo patterns — CC BY 4.0
+
+The demo pattern files in this repository are licensed under the Creative Commons Attribution 4.0
+International licence (CC BY 4.0): <https://creativecommons.org/licenses/by/4.0/legalcode>
+
+They cover every pattern under `public/patterns/`, every `*.json` pattern file under `src/data/`,
+and the exported sample under `docs/samples/`.
+
+You may copy, share and adapt them, including commercially, as long as you give credit:
+
+> بنان ستوديو — Banan Studio (EYB Tech), https://banan-studio.pages.dev — CC BY 4.0
+
+This licence does not cover the code (see `LICENSE`, MIT), and it does not grant rights to the Banan
+Studio name or logo.
