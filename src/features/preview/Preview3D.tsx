@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { documentStore } from '../../app/document';
 import { useDocumentVersion } from '../../app/useDocument';
 import { t } from '../../lib/i18n';
-import { createBandScene, type Scene3D } from '../../render/three/scene';
+import { createBandScene, supportsWebGL2, type Scene3D } from '../../render/three/scene';
 
 /**
  * The 3D preview, in its own lazy chunk: nothing here loads until the maker asks for it, so the
@@ -13,7 +13,7 @@ export function Preview3D(): ReactElement {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<Scene3D | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed] = useState(() => !supportsWebGL2());
   const [stats, setStats] = useState<{
     drawCalls: number;
     triangles: number;
@@ -24,11 +24,11 @@ export function Preview3D(): ReactElement {
     const canvas = canvasRef.current;
     const host = hostRef.current;
     if (!canvas || !host) return;
+    if (failed) return;
     let scene: Scene3D;
     try {
       scene = createBandScene(canvas, documentStore.doc);
     } catch {
-      setFailed(true);
       return;
     }
     sceneRef.current = scene;
@@ -46,7 +46,7 @@ export function Preview3D(): ReactElement {
       sceneRef.current = null;
       scene.dispose();
     };
-  }, []);
+  }, [failed]);
 
   useEffect(() => {
     sceneRef.current?.setDocument(documentStore.doc);

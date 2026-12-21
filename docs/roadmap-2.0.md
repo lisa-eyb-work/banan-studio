@@ -47,6 +47,15 @@ numbering is the execution order, not the order Ahmed listed the ideas in.
 10. **Learning mode.** Knot types explained, then the first five rows as a guided exercise. Reuses
     the guide's progress model.
 
+## Before 2.0: collection analysis, then 3D, then the beadwork simulation (D-26)
+
+1. **Collection analysis** — the four reference videos turned into pieces, sizes, palettes, a
+   matching pattern and a same-size empty pattern each (plan.md stage 20).
+2. **3D phase** — `docs/3d-plan.md`, milestone by milestone (stage 21).
+3. **Beadwork simulation** — the pattern stitched on screen in real stitch order, with step
+   forward/back, play/pause, a draggable progress bar, a speed control and a bead/row counter
+   (stage 22). Plan written after the analysis.
+
 ## Phase 3D (after this roadmap, on its own plan)
 
 Real 3D previews and a shape system (bracelet, full hoop, half hoop, drop earring, stud earring,

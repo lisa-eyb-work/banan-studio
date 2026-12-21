@@ -104,3 +104,10 @@ commit.
   the first finger painted, so a pinch never leaves stray knots and never leaves cells changed
   without an undo entry. Native page zoom stays off (`touch-action: none`) and the app's own zoom
   controls remain the other way in.
+
+- **D-26** (2026-12-21, Ahmed) — The work order is: collection analysis (the four reference videos),
+  then the 3D phase, then the beadwork simulation. The simulation comes last because it is built on
+  the 3D scene — thread colours, thread motion and real stitches — so it cannot be a flat-canvas
+  feature. Its own plan is written after the analysis, because it will be built on the real pieces
+  that come out of it, not on guesses. The 3D phase keeps D-14's rule: the 2D preview stays the
+  default and is never removed.
