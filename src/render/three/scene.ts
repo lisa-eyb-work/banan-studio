@@ -127,8 +127,10 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     group.add(knots);
     triangles = count * (knotGeometry.index ? knotGeometry.index.count / 3 : 0);
 
-    const span = Math.max(geometry.width, geometry.radius * 2) * 1.35;
-    camera.position.set(0, span * 0.35, span * 2.1);
+    // Frame the band, not the whole body: a 22 mm choker on a 340 mm neck must not shrink to a
+    // thread. The camera keeps enough of the body in view to read what the piece is worn on.
+    const span = Math.max(geometry.width * 2.6, geometry.radius * 1.25);
+    camera.position.set(0, span * 0.45, span * 2.0);
     camera.lookAt(0, 0, 0);
     camera.near = Math.max(0.1, span * 0.02);
     camera.far = span * 20;
@@ -149,7 +151,7 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     frame = requestAnimationFrame(loop);
     if (time - last < 1000 / 45) return;
     last = time;
-    if (!reduceMotion) group.rotation.y += 0.004;
+    if (idleSpin) group.rotation.y += 0.004;
     renderer.render(scene, camera);
   };
 
@@ -164,6 +166,37 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   };
   document.addEventListener('visibilitychange', onVisibility);
   frame = requestAnimationFrame(loop);
+
+  // Turn the model with a finger. Pointer events cover mouse, pen and touch, so the same drag works
+  // on a phone and on a desktop; the idle spin stops while a finger is down so the piece holds still.
+  let dragging = false;
+  let lastX = 0;
+  let idleSpin = !reduceMotion;
+  const onPointerDown = (event: PointerEvent): void => {
+    dragging = true;
+    lastX = event.clientX;
+    idleSpin = false;
+    try {
+      (event.target as Element).setPointerCapture?.(event.pointerId);
+    } catch {
+      // A capture is a nicety: without it the drag still tracks, it just stops at the edge.
+    }
+  };
+  const onPointerMove = (event: PointerEvent): void => {
+    if (!dragging) return;
+    const dx = event.clientX - lastX;
+    lastX = event.clientX;
+    group.rotation.y += dx * 0.012;
+    renderer.render(scene, camera);
+  };
+  const onPointerUp = (): void => {
+    dragging = false;
+  };
+  canvas.addEventListener('pointerdown', onPointerDown);
+  canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointerup', onPointerUp);
+  canvas.addEventListener('pointercancel', onPointerUp);
+  canvas.style.touchAction = 'none';
 
   return {
     resize(width: number, height: number): void {
@@ -183,6 +216,10 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       running = false;
       cancelAnimationFrame(frame);
       document.removeEventListener('visibilitychange', onVisibility);
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      canvas.removeEventListener('pointermove', onPointerMove);
+      canvas.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('pointercancel', onPointerUp);
       knots?.dispose();
       body?.geometry.dispose();
       bodyMaterial.dispose();

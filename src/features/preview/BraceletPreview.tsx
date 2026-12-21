@@ -37,10 +37,13 @@ export function BraceletPreview({ onClose }: { onClose: () => void }): ReactElem
   // The cylinder now fits itself to both axes, so it is the honest default on every screen;
   // the flat strip stays one tap away as the fallback Ahmed asked for.
   const [mode, setMode] = useState<ViewMode>('cylinder');
-  const [has3d] = useState(threeAvailable);
   const kind = kindOf(doc);
+  // An earring is not a band: wrapping it into a tube produces a shape that is not the piece, so it
+  // keeps the 2D preview until the flat 3D panel exists (D-37).
+  const [has3d] = useState(() => threeAvailable() && kindOf(documentStore.doc) !== 'earring');
   const title = t(`preview.title.${kind}` as 'preview.title');
   const worn = t(`preview.worn.${kind}` as 'preview.title');
+  const wrap = t(`preview.wrap.${kind}` as 'preview.title');
   const summary = summariseKnots(doc);
 
   useEffect(() => {
@@ -107,7 +110,7 @@ export function BraceletPreview({ onClose }: { onClose: () => void }): ReactElem
             className={`chip${mode === 'cylinder' ? ' chip--active' : ''}`}
             onClick={() => setMode('cylinder')}
           >
-            {t('preview.wrap')}
+            {wrap}
           </button>
           <button
             type="button"

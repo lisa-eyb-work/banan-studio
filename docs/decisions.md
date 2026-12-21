@@ -182,3 +182,11 @@ commit.
   piece's kind («معاينة التشوكر» · «القطعة على رقبة»), because a general word over a different object
   is the same mistake as a bare number (D-30). The kind comes from `piece.ts`, the same source the
   model's girth uses, so the title and the model can never disagree.
+
+- **D-37** (2026-12-21, build) — The 3D preview only shows a piece that is a band. A bracelet, a
+  choker, a necklace and a ring wrap a body; an earring does not, and wrapping its rows into a tube
+  produced a shape that is not the piece (a crumpled knot of beads). An earring therefore keeps the
+  2D preview and the 3D tab does not appear for it, until a flat 3D panel for hanging pieces exists.
+  A wrong model is worse than no model. The same rule fixed the camera: it frames the band rather
+  than the whole body, and a finger turns the model (pointer events, so touch works), which stops the
+  idle spin while the finger is down.
