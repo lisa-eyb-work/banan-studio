@@ -1577,3 +1577,66 @@
     margin-inline-start: 0;
   }
 }
+
+/* Products catalogue: the pattern itself is the thumbnail, never a stock photo. */
+.products__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.products__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.product {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.product__thumb {
+  align-self: center;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: var(--color-background);
+}
+
+.product h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.product__meta,
+.product__size {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.product__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.product__actions button {
+  flex: 1;
+}
+
+.modal__card--wide {
+  max-width: 760px;
+  width: min(760px, calc(100vw - 32px));
+}

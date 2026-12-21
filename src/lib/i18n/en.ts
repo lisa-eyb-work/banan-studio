@@ -63,6 +63,11 @@ export const en: Record<MessageKey, string> = {
   'stitch.knots': 'Knot bracelet',
   'stitch.peyote': 'Peyote',
   'stitch.brick': 'Brick',
+  'products.title': 'Products & templates',
+  'products.hint':
+    'Open a finished piece and edit it, or the same size empty and colour it yourself.',
+  'products.coloured': 'Coloured version',
+  'products.blank': 'Empty template',
   'preview.title': 'Bracelet preview',
   'preview.hint': 'The finished band',
   'preview.wrap': 'Wrap it',

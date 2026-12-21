@@ -1,0 +1,58 @@
+import { EMPTY } from '../core/model/cells';
+import { createDocument, type PatternDocument } from '../core/model/document';
+import { parseProjectText } from '../core/io/parse';
+import braceletFile from './bracelet-pattern.json';
+
+/**
+ * The catalogue the app opens with: a finished piece (coloured) and the same size as an empty
+ * template. Every entry is a real project file, parsed through the same import path a user's file
+ * takes, so a product can never be something the editor cannot open.
+ */
+export interface Product {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  /** What the piece is, in the user's terms. */
+  kindAr: string;
+  stitchAr: string;
+  /** The coloured pattern. */
+  document: PatternDocument;
+}
+
+function load(file: unknown): PatternDocument {
+  return parseProjectText(JSON.stringify(file));
+}
+
+export const PRODUCTS: Product[] = [
+  {
+    id: 'banan-bracelet',
+    nameAr: 'سوار بنان',
+    nameEn: 'Banan bracelet',
+    kindAr: 'سوار عُقد',
+    stitchAr: 'عُقد (نول مغربي)',
+    document: load(braceletFile),
+  },
+];
+
+/** The same piece with every cell empty: the template the maker colours from scratch. */
+export function blankOf(product: Product): PatternDocument {
+  const source = product.document;
+  const blank = createDocument({
+    name: `${product.nameAr} — قالب فاضي`,
+    width: source.width,
+    height: source.height,
+    stitch: source.stitch,
+  });
+  blank.palette = source.palette.map((entry) => ({ ...entry }));
+  blank.cells.fill(EMPTY);
+  blank.numerals = source.numerals;
+  blank.startSide = source.startSide;
+  blank.firstRowAt = source.firstRowAt;
+  blank.beadMm = source.beadMm;
+  blank.currency = source.currency;
+  return blank;
+}
+
+export function findProduct(id: string): Product | undefined {
+  return PRODUCTS.find((product) => product.id === id);
+}

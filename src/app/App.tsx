@@ -4,6 +4,7 @@ import { EditorCanvas } from '../features/editor/EditorCanvas';
 import { TextDialog } from '../features/text/TextDialog';
 import { BeadDialog } from '../features/palette/BeadDialog';
 import { BraceletPreview } from '../features/preview/BraceletPreview';
+import { ProductsScreen } from '../features/products/ProductsScreen';
 import { GuideScreen } from '../features/guide/GuideScreen';
 import { ProjectBar } from '../features/project/ProjectBar';
 import { MoreSheet } from '../features/shell/MoreSheet';
@@ -50,6 +51,7 @@ export function App(): ReactElement {
   const doc = documentStore.doc;
   const canvasHost = useRef<HTMLDivElement | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [productsOpen, setProductsOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -293,7 +295,17 @@ export function App(): ReactElement {
 
       {previewOpen ? <BraceletPreview onClose={() => setPreviewOpen(false)} /> : null}
       {guideOpen ? <GuideScreen onClose={() => setGuideOpen(false)} /> : null}
-      {moreOpen ? <MoreSheet onClose={() => setMoreOpen(false)} onZoom={zoom} /> : null}
+      {moreOpen ? (
+        <MoreSheet
+          onClose={() => setMoreOpen(false)}
+          onZoom={zoom}
+          onProducts={() => {
+            setMoreOpen(false);
+            setProductsOpen(true);
+          }}
+        />
+      ) : null}
+      {productsOpen ? <ProductsScreen onClose={() => setProductsOpen(false)} /> : null}
 
       {showAbout ? (
         <div className="modal" role="dialog" aria-modal="true" aria-label={t('about.title')}>

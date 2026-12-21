@@ -12,6 +12,7 @@ import { downloadPatternPdf } from '../project/exportPdf';
 interface MoreSheetProps {
   onClose: () => void;
   onZoom: (factor: number) => void;
+  onProducts: () => void;
 }
 
 interface Row {
@@ -25,7 +26,7 @@ interface Row {
  * Everything that does not fit in the phone header lives here: one tap opens a bottom sheet with
  * full-height rows, so nothing is crammed into the bar and nothing is hidden without a label.
  */
-export function MoreSheet({ onClose, onZoom }: MoreSheetProps): ReactElement {
+export function MoreSheet({ onClose, onZoom, onProducts }: MoreSheetProps): ReactElement {
   const version = useDocumentVersion();
   const doc = documentStore.doc;
   const showGrid = useUi((state) => state.showGrid);
@@ -58,6 +59,12 @@ export function MoreSheet({ onClose, onZoom }: MoreSheetProps): ReactElement {
   };
 
   const rows: Row[] = [
+    {
+      key: 'products',
+      label: t('products.title'),
+      icon: '▦',
+      run: run(() => onProducts()),
+    },
     { key: 'undo', label: t('editor.undo'), icon: '↶', run: run(() => documentStore.undo()) },
     { key: 'redo', label: t('editor.redo'), icon: '↷', run: run(() => documentStore.redo()) },
     { key: 'zoomin', label: t('editor.zoomIn'), icon: '＋', run: run(() => onZoom(1.2)) },

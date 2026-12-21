@@ -106,7 +106,11 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       colour.set(entry?.hex ?? '#cccccc');
       colour.toArray(colours, index * 3);
     }
-    if (count === 0) (matrix.makeScale(0, 0, 0), knots.setMatrixAt(0, matrix));
+    if (count === 0) {
+      // An InstancedMesh cannot be empty: park its single instance at zero scale.
+      matrix.makeScale(0, 0, 0);
+      knots.setMatrixAt(0, matrix);
+    }
     knots.instanceColor = new THREE.InstancedBufferAttribute(colours, 3);
     knots.instanceMatrix.needsUpdate = true;
     group.add(knots);
