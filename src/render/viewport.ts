@@ -34,6 +34,40 @@ export function zoomAt(viewport: Viewport, factor: number, px: number, py: numbe
   };
 }
 
+/**
+ * Zoom that starts from a gesture snapshot. A pinch must be computed from the scale and offsets
+ * the gesture started with, never from the values it has already moved: anchoring an already
+ * anchored view again multiplies the offset every frame and throws the pattern off the canvas.
+ */
+export function pinchViewport(start: Viewport, factor: number, px: number, py: number): Viewport {
+  return zoomAt(start, factor, px, py);
+}
+
+/**
+ * Keep the pattern reachable: at least `keepVisible` pixels of it stay on the canvas, however far
+ * the maker pans or zooms. Without this a pinch can leave a blank canvas with no way back.
+ */
+export function clampOffsets(
+  viewport: Viewport,
+  docWidth: number,
+  docHeight: number,
+  canvasWidth: number,
+  canvasHeight: number,
+  keepVisible = 48,
+): Viewport {
+  const patternWidth = Math.max(1, docWidth * viewport.scale);
+  const patternHeight = Math.max(1, docHeight * viewport.scale);
+  const minX = Math.min(keepVisible - patternWidth, canvasWidth - keepVisible);
+  const maxX = Math.max(canvasWidth - keepVisible, keepVisible - patternWidth);
+  const minY = Math.min(keepVisible - patternHeight, canvasHeight - keepVisible);
+  const maxY = Math.max(canvasHeight - keepVisible, keepVisible - patternHeight);
+  return {
+    scale: viewport.scale,
+    offsetX: Math.min(maxX, Math.max(minX, viewport.offsetX)),
+    offsetY: Math.min(maxY, Math.max(minY, viewport.offsetY)),
+  };
+}
+
 export function fitViewport(
   width: number,
   height: number,

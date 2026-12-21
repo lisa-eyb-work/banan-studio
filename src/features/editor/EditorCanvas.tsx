@@ -7,7 +7,13 @@ import { useDocumentVersion } from '../../app/useDocument';
 import { useUi } from '../../app/store';
 import { PatternRenderer, type RendererTheme } from '../../render/renderer';
 import { hitTest, cellsBetween } from '../../render/hit-test';
-import { fitViewport, zoomAt, type Viewport } from '../../render/viewport';
+import {
+  clampOffsets,
+  fitViewport,
+  pinchViewport,
+  zoomAt,
+  type Viewport,
+} from '../../render/viewport';
 import { getViewport, setViewport, subscribeViewport } from '../../render/viewport-store';
 
 const THEME: RendererTheme = {
@@ -35,7 +41,7 @@ export function EditorCanvas(): ReactElement {
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
   const pinchRef = useRef<{
     distance: number;
-    scale: number;
+    start: Viewport;
     centerX: number;
     centerY: number;
   } | null>(null);
@@ -124,11 +130,18 @@ export function EditorCanvas(): ReactElement {
       const [a, b] = Array.from(pointersRef.current.values());
       pinchRef.current = {
         distance: Math.hypot(a.x - b.x, a.y - b.y),
-        scale: viewportRef.current.scale,
+        start: { ...viewportRef.current },
         centerX: (a.x + b.x) / 2,
         centerY: (a.y + b.y) / 2,
       };
+      // A pinch begins: undo whatever the first finger painted before the second arrived, so a
+      // two-finger gesture never leaves stray knots and never leaves unpushed cells behind.
+      const stray = paintingRef.current;
       paintingRef.current = null;
+      if (stray && stray.builder.size > 0) {
+        stray.builder.build('pinch').invert(documentStore.doc);
+        documentStore.touch();
+      }
       return;
     }
     if (event.button === 1 || event.button === 2 || tool === 'pan' || event.shiftKey) {
@@ -170,26 +183,48 @@ export function EditorCanvas(): ReactElement {
       pointersRef.current.set(event.pointerId, { x, y });
     if (pinchRef.current && pointersRef.current.size === 2) {
       const [a, b] = Array.from(pointersRef.current.values());
+      const pinch = pinchRef.current;
       const distance = Math.hypot(a.x - b.x, a.y - b.y);
-      const factor = distance / Math.max(1, pinchRef.current.distance);
-      const target = pinchRef.current.scale * factor;
+      const factor = distance / Math.max(1, pinch.distance);
+      // Anchor on the live midpoint and always from the gesture's start, so the knot under the
+      // fingers stays under the fingers.
+      const centerX = (a.x + b.x) / 2;
+      const centerY = (a.y + b.y) / 2;
+      const host = gridRef.current?.parentElement;
+      const rect = host?.getBoundingClientRect();
       viewAdjustedRef.current = true;
-      viewportRef.current = zoomAt(
-        { ...viewportRef.current, scale: pinchRef.current.scale },
-        target / pinchRef.current.scale,
-        pinchRef.current.centerX,
-        pinchRef.current.centerY,
-      );
+      const next = pinchViewport(pinch.start, factor, centerX, centerY);
+      viewportRef.current = rect
+        ? clampOffsets(
+            next,
+            documentStore.doc.width,
+            documentStore.doc.height,
+            rect.width,
+            rect.height,
+          )
+        : next;
+      setViewport(viewportRef.current);
       repaint();
       return;
     }
     if (panRef.current) {
       viewAdjustedRef.current = true;
-      viewportRef.current = {
+      const rect = gridRef.current?.parentElement?.getBoundingClientRect();
+      const next: Viewport = {
         ...viewportRef.current,
         offsetX: panRef.current.offsetX + (x - panRef.current.x),
         offsetY: panRef.current.offsetY + (y - panRef.current.y),
       };
+      viewportRef.current = rect
+        ? clampOffsets(
+            next,
+            documentStore.doc.width,
+            documentStore.doc.height,
+            rect.width,
+            rect.height,
+          )
+        : next;
+      setViewport(viewportRef.current);
       repaint();
       return;
     }
@@ -253,12 +288,20 @@ export function EditorCanvas(): ReactElement {
     event.preventDefault();
     const rect = event.currentTarget.getBoundingClientRect();
     viewAdjustedRef.current = true;
-    viewportRef.current = zoomAt(
+    const next = zoomAt(
       viewportRef.current,
       event.deltaY < 0 ? 1.1 : 1 / 1.1,
       event.clientX - rect.left,
       event.clientY - rect.top,
     );
+    viewportRef.current = clampOffsets(
+      next,
+      documentStore.doc.width,
+      documentStore.doc.height,
+      rect.width,
+      rect.height,
+    );
+    setViewport(viewportRef.current);
     repaint();
   };
 

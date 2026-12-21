@@ -77,22 +77,30 @@ commit.
   the automated check reads the built bytes out of the page and validates them with poppler; the
   download path itself is the same one the PNG export uses.
 
-22. **PDF layout, second pass (supersedes the page order in D-21).** The first export had three
-    sparse pages. Now the thread legend sits under the chart on page 1, so the person at the table
-    reads pattern and colours without turning a page; page 2 is the details page (purpose, size,
-    knot count, colour share as a percentage with a bar per colour, care, making tips, notes lines);
-    page 3 is the product card with a chart thumbnail, the facts, colour chips and notes lines.
-    Numbers stay Arabic-Indic, so print legibility is checked by rendering the PDF to images at
-    190 dpi and reading them, not by reading the code.
+- **D-22** (2026-12-21, build) — **PDF layout, second pass (supersedes the page order in D-21).** The first export had three
+  sparse pages. Now the thread legend sits under the chart on page 1, so the person at the table
+  reads pattern and colours without turning a page; page 2 is the details page (purpose, size,
+  knot count, colour share as a percentage with a bar per colour, care, making tips, notes lines);
+  page 3 is the product card with a chart thumbnail, the facts, colour chips and notes lines.
+  Numbers stay Arabic-Indic, so print legibility is checked by rendering the PDF to images at
+  190 dpi and reading them, not by reading the code.
 
-23. **README, last step before deploy (D-17 carried out).** `README.md` is Arabic and primary;
-    `README.en.md` mirrors it. The Banan logo opens the page, the EYB Tech logo closes it and links
-    to `eybtech.com`. Every screenshot is a real capture from `docs/screens/`, and the PDF link
-    points at a real export in `docs/samples/banan-demo.pdf` — never a picture of a PDF.
+- **D-23** (2026-12-21, build) — **README, last step before deploy (D-17 carried out).** `README.md` is Arabic and primary;
+  `README.en.md` mirrors it. The Banan logo opens the page, the EYB Tech logo closes it and links
+  to `eybtech.com`. Every screenshot is a real capture from `docs/screens/`, and the PDF link
+  points at a real export in `docs/samples/banan-demo.pdf` — never a picture of a PDF.
 
-24. **Cloudflare Pages is live and deployed by direct upload.** Project `banan-studio`, live at
-    https://banan-studio.pages.dev, built with `VITE_BASE=/` and uploaded as a zip of `dist`. The
-    project is not connected to GitHub: a push does not deploy, so a release is an explicit build and
-    upload. The trade-off is deliberate — it keeps the repo free of deploy credentials and does not
-    hand Cloudflare write access to the repository. GitHub Pages stays the fallback at
-    https://lisa-eyb-work.github.io/banan-studio/.
+- **D-24** (2026-12-21, build) — **Cloudflare Pages is live and deployed by direct upload.** Project `banan-studio`, live at
+  https://banan-studio.pages.dev, built with `VITE_BASE=/` and uploaded as a zip of `dist`. The
+  project is not connected to GitHub: a push does not deploy, so a release is an explicit build and
+  upload. The trade-off is deliberate — it keeps the repo free of deploy credentials and does not
+  hand Cloudflare write access to the repository. GitHub Pages stays the fallback at
+  https://lisa-eyb-work.github.io/banan-studio/.
+- **D-25** (2026-12-21, build) — Pinch zoom is ours, and it is computed from a gesture snapshot.
+  Each `pointermove` anchors from the scale and offsets the gesture started with, never from the
+  values it has already moved; re-anchoring an anchored view multiplied the offset every frame and
+  threw the pattern off the canvas (Ahmed's phone bug). The offset is clamped so at least 48 px of
+  the pattern always stays on the canvas, and a second finger arriving mid-stroke reverts whatever
+  the first finger painted, so a pinch never leaves stray knots and never leaves cells changed
+  without an undo entry. Native page zoom stays off (`touch-action: none`) and the app's own zoom
+  controls remain the other way in.
