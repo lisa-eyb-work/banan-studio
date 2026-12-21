@@ -27,7 +27,7 @@ export const ar = {
   'cost.title': 'التكلفة',
   'cost.beads': 'إجمالي الخرز',
   'cost.colors': 'الألوان',
-  'cost.total': 'الإجمالي',
+  'cost.total': 'إجمالي الشراء',
   'cost.noPrices': 'أضف أسعار الخرز لحساب التكلفة',
   'cost.size': 'المقاس',
   'status.row': 'صف',
@@ -96,6 +96,11 @@ export const ar = {
   'cost.waste': 'هدر',
   'cost.extra': 'مصاريف إضافية',
   'cost.packs': 'باكيت',
+  'cost.totalNote': 'يشمل هدر {waste}٪ والمصاريف الإضافية',
+  'cost.estimate': 'لو حسبناها بالحبة: {amount} (تقديري)',
+  'cost.perPackLine': '{packs} باكيت',
+  'cost.beadCount': '{count} حبة',
+  'cost.perBeadLine': '{count} حبة',
   'text.workerError': 'محرّك النص وقع في مشكلة. جرّب تاني أو غيّر الخط.',
 } as const;
 

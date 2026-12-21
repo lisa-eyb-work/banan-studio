@@ -6,7 +6,8 @@ import { SettingsCommand } from '../../core/commands/palette-commands';
 import { documentStore } from '../../app/document';
 import { useDocumentVersion } from '../../app/useDocument';
 import { Num } from '../../ui/Num';
-import { t } from '../../lib/i18n';
+import { formatInt } from '../../core/cost/money';
+import { t, tFill } from '../../lib/i18n';
 
 const WASTE_PRESETS = [0, 5, 10, 15] as const;
 const CURRENCIES = ['EGP', 'SAR', 'AED', 'USD', 'EUR', 'KWD', 'QAR', 'JOD'] as const;
@@ -87,9 +88,17 @@ export function CostPanel(): React.ReactElement {
         </strong>
       </div>
 
+      {cost.hasPrices ? (
+        <p className="field__hint">
+          {tFill('cost.totalNote', { waste: formatInt(doc.wastePct, numerals) })}
+        </p>
+      ) : null}
+
       {cost.hasPrices && cost.packTotalMinor !== cost.totalMinor ? (
         <p className="field__hint">
-          {t('cost.byBeads')}: {formatMoney(cost.totalMinor, cost.currency, numerals)}
+          {tFill('cost.estimate', {
+            amount: formatMoney(cost.totalMinor, cost.currency, numerals),
+          })}
         </p>
       ) : null}
 
@@ -129,18 +138,34 @@ export function CostPanel(): React.ReactElement {
             <span className="cost-line__name">
               {line.entry.name}
               <span className="cost-line__meta">
-                <Num value={line.chartCount} numerals={numerals} /> ·{' '}
+                {tFill('cost.beadCount', { count: formatInt(line.chartCount, numerals) })} ·{' '}
                 {line.beadType?.label ?? t('bead.noType')}
               </span>
             </span>
             <span className="cost-line__count">
-              {line.unitCostMinor > 0
-                ? formatMoney(line.subtotalMinor, cost.currency, numerals)
-                : '—'}
+              {line.lineBasis === 'none'
+                ? '—'
+                : formatMoney(line.lineCostMinor, cost.currency, numerals)}
+              <em className="cost-line__basis">
+                {line.lineBasis === 'per_pack'
+                  ? tFill('cost.perPackLine', { packs: formatInt(line.packsNeeded, numerals) })
+                  : line.lineBasis === 'per_bead'
+                    ? tFill('cost.perBeadLine', { count: formatInt(line.buyCount, numerals) })
+                    : t('bead.noType')}
+              </em>
             </span>
           </li>
         ))}
       </ul>
+
+      {cost.extraMinor > 0 ? (
+        <p className="cost-line cost-line--extra">
+          <span className="cost-line__name">{t('cost.extra')}</span>
+          <span className="cost-line__count">
+            {formatMoney(cost.extraMinor, cost.currency, numerals)}
+          </span>
+        </p>
+      ) : null}
 
       {cost.beadTypes.length > 0 ? (
         <ul className="type-lines">
@@ -148,8 +173,15 @@ export function CostPanel(): React.ReactElement {
             <li key={type.beadType.id} className="type-line">
               <span>{type.beadType.label}</span>
               <span>
-                <Num value={type.beads} numerals={numerals} /> · {t('cost.packs')}{' '}
-                <Num value={type.packsNeeded} numerals={numerals} />
+                {tFill('cost.beadCount', { count: formatInt(type.beads, numerals) })} ·{' '}
+                {tFill('cost.perPackLine', { packs: formatInt(type.packsNeeded, numerals) })} ·{' '}
+                {formatMoney(
+                  type.beadType.priceBasis === 'per_pack' && type.beadType.unitPriceMinor > 0
+                    ? type.packCostMinor
+                    : type.beadCostMinor,
+                  cost.currency,
+                  numerals,
+                )}
               </span>
             </li>
           ))}

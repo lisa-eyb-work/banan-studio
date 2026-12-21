@@ -136,4 +136,80 @@ describe('cost maths', () => {
     doc.cells[99] = 0; // and with the cheaper, pack-priced colour
     expect(calculateCost(doc).totalMinor).toBeGreaterThanOrEqual(before);
   });
+
+  it('charges a per-pack colour in whole packs, and shows it', () => {
+    const doc = fixture();
+    doc.wastePct = 10;
+    const cost = calculateCost(doc);
+    const line = cost.lines.find((entry) => entry.entry.code === 'A');
+    // 60 beads + 10% = 66 beads -> 1 pack of 500 -> 45.00, not 66 x 0.09.
+    expect(line?.buyCount).toBe(66);
+    expect(line?.packsNeeded).toBe(1);
+    expect(line?.lineBasis).toBe('per_pack');
+    expect(line?.lineCostMinor).toBe(4500);
+  });
+
+  it('a big count is charged in as many packs as it really needs', () => {
+    const doc = createDocument({ name: 'packs', width: 60, height: 60, currency: 'EGP' });
+    doc.wastePct = 10;
+    doc.beadTypes = [
+      {
+        id: 'bt-pack',
+        label: 'pack',
+        sizeMm: 1.6,
+        priceBasis: 'per_pack',
+        unitPriceMinor: 4500,
+        packSize: 500,
+        currency: 'EGP',
+      },
+    ];
+    doc.palette = [
+      createPaletteEntry({ code: 'A', name: 'a', hex: '#111111', beadTypeId: 'bt-pack' }, 0),
+    ];
+    for (let i = 0; i < 2895; i += 1) doc.cells[i] = 0;
+    const cost = calculateCost(doc);
+    const line = cost.lines[0];
+    // 2895 + 10% = 3185 beads -> ceil(3185 / 500) = 7 packs -> 315.00
+    expect(line.buyCount).toBe(3185);
+    expect(line.packsNeeded).toBe(7);
+    expect(line.lineCostMinor).toBe(7 * 4500);
+    // Without waste it is 6 packs: the rounding is the waste's doing, and it is on screen.
+    doc.wastePct = 0;
+    const lean = calculateCost(doc);
+    expect(lean.lines[0].packsNeeded).toBe(6);
+    expect(lean.lines[0].lineCostMinor).toBe(6 * 4500);
+  });
+
+  it('colour lines add up to the headline total', () => {
+    const doc = fixture();
+    doc.wastePct = 10;
+    doc.extraCostsMinor = 1234;
+    const cost = calculateCost(doc);
+    const sum = cost.lines.reduce((total, line) => total + line.lineCostMinor, 0) + cost.extraMinor;
+    expect(sum).toBe(cost.packTotalMinor);
+  });
+
+  it('type lines add up to the headline total', () => {
+    const doc = fixture();
+    doc.wastePct = 15;
+    doc.extraCostsMinor = 500;
+    const cost = calculateCost(doc);
+    const sum =
+      cost.beadTypes.reduce(
+        (total, type) =>
+          total +
+          (type.beadType.priceBasis === 'per_pack' && type.beadType.unitPriceMinor > 0
+            ? type.packCostMinor
+            : type.beadCostMinor),
+        0,
+      ) + cost.extraMinor;
+    expect(sum).toBe(cost.packTotalMinor);
+  });
+
+  it('the headline is never below the bead estimate when prices are per pack', () => {
+    const doc = fixture();
+    doc.wastePct = 10;
+    const cost = calculateCost(doc);
+    expect(cost.packTotalMinor).toBeGreaterThanOrEqual(cost.totalMinor);
+  });
 });

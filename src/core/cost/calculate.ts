@@ -12,9 +12,14 @@ export interface CostLine {
   buyCount: number;
   share: number;
   unitCostMinor: number;
+  /** Bead by bead, after waste. */
   subtotalMinor: number;
   packsNeeded: number;
+  /** Whole packs, after waste. */
   packCostMinor: number;
+  /** The amount this colour contributes to the headline total, in the basis its type is priced. */
+  lineCostMinor: number;
+  lineBasis: 'per_pack' | 'per_bead' | 'none';
 }
 
 export interface BeadTypeCost {
@@ -33,9 +38,12 @@ export interface CostSummary {
   currency: string;
   wastePct: number;
   extraMinor: number;
-  /** Cost computed bead by bead, per R-COST-1/2. */
+  /** Bead-by-bead estimate, after waste (R-COST-1/2). Not what a shop charges. */
   totalMinor: number;
-  /** Cost computed by whole packs; shown next to the bead total when they differ (R-COST-6). */
+  /**
+   * The headline: what the beads actually cost to buy, i.e. whole packs where a type is priced
+   * per pack, plus extra costs. Every colour line and every type line adds up to exactly this.
+   */
   packTotalMinor: number;
 }
 
@@ -75,6 +83,11 @@ export function calculateCost(doc: PatternDocument): CostSummary {
     const packs =
       beadType && beadType.priceBasis === 'per_pack' ? packsNeeded(buyCount, beadType.packSize) : 0;
     const packCostMinor = beadType ? packs * beadType.unitPriceMinor : 0;
+    const pricedPerPack = Boolean(
+      beadType && beadType.priceBasis === 'per_pack' && beadType.unitPriceMinor > 0,
+    );
+    const lineBasis =
+      !beadType || beadType.unitPriceMinor <= 0 ? 'none' : pricedPerPack ? 'per_pack' : 'per_bead';
     if (beadType && beadType.unitPriceMinor > 0) hasPrices = true;
     lines.push({
       paletteIndex: index,
@@ -87,6 +100,8 @@ export function calculateCost(doc: PatternDocument): CostSummary {
       subtotalMinor,
       packsNeeded: packs,
       packCostMinor,
+      lineCostMinor: pricedPerPack ? packCostMinor : subtotalMinor,
+      lineBasis,
     });
     if (beadType) {
       const current = perType.get(beadType.id) ?? {
