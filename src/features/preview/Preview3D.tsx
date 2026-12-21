@@ -1,0 +1,75 @@
+import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { documentStore } from '../../app/document';
+import { useDocumentVersion } from '../../app/useDocument';
+import { t } from '../../lib/i18n';
+import { createBandScene, type Scene3D } from '../../render/three/scene';
+
+/**
+ * The 3D preview, in its own lazy chunk: nothing here loads until the maker asks for it, so the
+ * first paint never pays for WebGL (the rule this phase was given).
+ */
+export function Preview3D(): ReactElement {
+  const version = useDocumentVersion();
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const sceneRef = useRef<Scene3D | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [stats, setStats] = useState<{
+    drawCalls: number;
+    triangles: number;
+    knots: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const host = hostRef.current;
+    if (!canvas || !host) return;
+    let scene: Scene3D;
+    try {
+      scene = createBandScene(canvas, documentStore.doc);
+    } catch {
+      setFailed(true);
+      return;
+    }
+    sceneRef.current = scene;
+    const applySize = (): void => {
+      const rect = host.getBoundingClientRect();
+      scene.resize(rect.width, rect.height);
+    };
+    applySize();
+    const observer = new ResizeObserver(applySize);
+    observer.observe(host);
+    const timer = window.setTimeout(() => setStats(scene.stats()), 400);
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+      sceneRef.current = null;
+      scene.dispose();
+    };
+  }, []);
+
+  useEffect(() => {
+    sceneRef.current?.setDocument(documentStore.doc);
+  }, [version]);
+
+  if (failed) {
+    return (
+      <div className="preview__stage preview__stage--fallback">
+        <p>{t('preview.threeUnsupported')}</p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="preview__stage preview__stage--3d" ref={hostRef}>
+        <canvas ref={canvasRef} />
+      </div>
+      {stats ? (
+        <p className="preview__stats" aria-live="polite">
+          {t('preview.threeStats')}: {stats.knots} · {stats.drawCalls} · {stats.triangles}
+        </p>
+      ) : null}
+    </>
+  );
+}

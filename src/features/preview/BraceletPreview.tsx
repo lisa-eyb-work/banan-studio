@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type ReactElement } from 'react';
 import { documentStore } from '../../app/document';
 import { useDocumentVersion } from '../../app/useDocument';
 import { craftOf } from '../../core/model/document';
@@ -7,7 +7,14 @@ import { paintBracelet } from '../../render/bracelet-preview';
 import { t } from '../../lib/i18n';
 import { Num } from '../../ui/Num';
 
-type ViewMode = 'cylinder' | 'flat';
+type ViewMode = 'cylinder' | 'flat' | 'three';
+
+/** Its own chunk: nothing in it is downloaded until the maker opens the 3D view. */
+const Preview3D = lazy(() =>
+  import('./Preview3D').then((module) => ({ default: module.Preview3D })),
+);
+
+const THREE_ENABLED = import.meta.env.VITE_ENABLE_3D === 'true';
 
 /**
  * The finished piece, live. It repaints from the document on every change, and on a narrow
@@ -65,9 +72,21 @@ export function BraceletPreview({ onClose }: { onClose: () => void }): ReactElem
           </button>
         </header>
 
-        <div className="preview__stage" ref={hostRef}>
-          <canvas ref={canvasRef} />
-        </div>
+        {mode === 'three' && THREE_ENABLED ? (
+          <Suspense
+            fallback={
+              <div className="preview__stage preview__stage--fallback">
+                <p>{t('preview.threeLoading')}</p>
+              </div>
+            }
+          >
+            <Preview3D />
+          </Suspense>
+        ) : (
+          <div className="preview__stage" ref={hostRef}>
+            <canvas ref={canvasRef} />
+          </div>
+        )}
 
         <div className="preview__controls">
           <button
@@ -84,6 +103,15 @@ export function BraceletPreview({ onClose }: { onClose: () => void }): ReactElem
           >
             {t('preview.flat')}
           </button>
+          {THREE_ENABLED ? (
+            <button
+              type="button"
+              className={`chip${mode === 'three' ? ' chip--active' : ''}`}
+              onClick={() => setMode('three')}
+            >
+              {t('preview.three')}
+            </button>
+          ) : null}
         </div>
 
         <dl className="preview__facts">

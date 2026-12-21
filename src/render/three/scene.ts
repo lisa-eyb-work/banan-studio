@@ -1,0 +1,176 @@
+import * as THREE from 'three';
+import type { PatternDocument } from '../../core/model/document';
+import { bandGeometry, type BandGeometry } from './band';
+
+/**
+ * The 3D preview: one instanced knot mesh for the whole band, coloured from the palette, on a
+ * simple cylinder body. Loaded on demand (its own chunk), never on the first paint.
+ */
+export interface Scene3D {
+  resize(width: number, height: number): void;
+  setDocument(doc: PatternDocument): void;
+  dispose(): void;
+  stats(): { drawCalls: number; triangles: number; knots: number };
+}
+
+export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument): Scene3D {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setClearColor(0x000000, 0);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(34, 1, 1, 4000);
+  const group = new THREE.Group();
+  scene.add(group);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8f80, 1.15));
+  const key = new THREE.DirectionalLight(0xffffff, 1.35);
+  key.position.set(60, 90, 110);
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.35);
+  fill.position.set(-90, -30, -60);
+  scene.add(fill);
+
+  // The band body: a thin open cylinder the knots sit on, so no light leaks between them.
+  const bodyMaterial = new THREE.MeshStandardMaterial({
+    color: 0x2e2a26,
+    roughness: 0.95,
+    metalness: 0,
+  });
+  let body: THREE.Mesh | null = null;
+
+  const knotGeometry = new THREE.TorusGeometry(0.86, 0.52, 8, 14);
+  const knotMaterial = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.05 });
+  let knots: THREE.InstancedMesh | null = null;
+
+  let geometry: BandGeometry = bandGeometry(doc);
+  const matrix = new THREE.Matrix4();
+  const quaternion = new THREE.Quaternion();
+  const scale = new THREE.Vector3();
+  const position = new THREE.Vector3();
+  const radial = new THREE.Vector3();
+  const axisZ = new THREE.Vector3(0, 0, 1);
+  const colour = new THREE.Color();
+  let triangles = 0;
+
+  const rebuild = (): void => {
+    geometry = bandGeometry(doc);
+    if (body) {
+      group.remove(body);
+      body.geometry.dispose();
+      body = null;
+    }
+    if (knots) {
+      group.remove(knots);
+      knots.dispose();
+      knots = null;
+    }
+
+    const bodyGeometry = new THREE.CylinderGeometry(
+      geometry.radius,
+      geometry.radius,
+      geometry.width + geometry.knotMm * 0.6,
+      96,
+      1,
+      true,
+    );
+    body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+    body.rotation.x = Math.PI / 2;
+    group.add(body);
+
+    const count = geometry.placements.length;
+    knots = new THREE.InstancedMesh(knotGeometry, knotMaterial, Math.max(1, count));
+    knots.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    const colours = new Float32Array(Math.max(1, count) * 3);
+    for (let index = 0; index < count; index += 1) {
+      const placement = geometry.placements[index];
+      const cos = Math.cos(placement.angle);
+      const sin = Math.sin(placement.angle);
+      radial.set(cos, 0, sin);
+      position.set(cos * geometry.radius, placement.y, sin * geometry.radius);
+      quaternion.setFromUnitVectors(axisZ, radial);
+      scale.set(1, 1, 0.62);
+      matrix.compose(position, quaternion, scale);
+      knots.setMatrixAt(index, matrix);
+      const entry = doc.palette[placement.colour];
+      colour.set(entry?.hex ?? '#cccccc');
+      colour.toArray(colours, index * 3);
+    }
+    if (count === 0) (matrix.makeScale(0, 0, 0), knots.setMatrixAt(0, matrix));
+    knots.instanceColor = new THREE.InstancedBufferAttribute(colours, 3);
+    knots.instanceMatrix.needsUpdate = true;
+    group.add(knots);
+    triangles = count * (knotGeometry.index ? knotGeometry.index.count / 3 : 0);
+
+    const span = Math.max(geometry.width, geometry.radius * 2) * 1.35;
+    camera.position.set(0, span * 0.35, span * 2.1);
+    camera.lookAt(0, 0, 0);
+    camera.near = Math.max(0.1, span * 0.02);
+    camera.far = span * 20;
+    camera.updateProjectionMatrix();
+  };
+
+  rebuild();
+
+  const reduceMotion =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let frame = 0;
+  let running = true;
+  let last = 0;
+
+  const loop = (time: number): void => {
+    if (!running) return;
+    frame = requestAnimationFrame(loop);
+    if (time - last < 1000 / 45) return;
+    last = time;
+    if (!reduceMotion) group.rotation.y += 0.004;
+    renderer.render(scene, camera);
+  };
+
+  const onVisibility = (): void => {
+    if (document.hidden) {
+      running = false;
+      cancelAnimationFrame(frame);
+    } else if (!running) {
+      running = true;
+      frame = requestAnimationFrame(loop);
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+  frame = requestAnimationFrame(loop);
+
+  return {
+    resize(width: number, height: number): void {
+      if (width === 0 || height === 0) return;
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.render(scene, camera);
+    },
+    setDocument(next: PatternDocument): void {
+      if (next === doc) return;
+      doc = next;
+      rebuild();
+      renderer.render(scene, camera);
+    },
+    dispose(): void {
+      running = false;
+      cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', onVisibility);
+      knots?.dispose();
+      body?.geometry.dispose();
+      bodyMaterial.dispose();
+      knotMaterial.dispose();
+      knotGeometry.dispose();
+      renderer.dispose();
+    },
+    stats(): { drawCalls: number; triangles: number; knots: number } {
+      return {
+        drawCalls: renderer.info.render.calls,
+        triangles: Math.round(triangles),
+        knots: geometry.placements.length,
+      };
+    },
+  };
+}
