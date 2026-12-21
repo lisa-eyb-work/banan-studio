@@ -3,7 +3,8 @@ import { documentStore } from '../../app/document';
 import { useDocumentVersion } from '../../app/useDocument';
 import { useUi } from '../../app/store';
 import { t } from '../../lib/i18n';
-import { Num, NumPair } from '../../ui/Num';
+import { Num } from '../../ui/Num';
+import { SizeLabel } from '../../ui/SizeLabel';
 
 /**
  * The phone's colour strip: choosing a colour and drawing a knot is the most repeated action, so
@@ -26,10 +27,7 @@ export function QuickBar(): ReactElement {
             {t('status.col')} <Num value={status.col + 1} numerals={doc.numerals} />
           </>
         ) : (
-          <>
-            {t('status.size')}:{' '}
-            <NumPair left={doc.width} right={doc.height} separator="×" numerals={doc.numerals} />
-          </>
+          <SizeLabel width={doc.width} height={doc.height} numerals={doc.numerals} />
         )}
       </span>
       <div className="quickbar__colours" role="group" aria-label={t('palette.active')}>

@@ -19,7 +19,8 @@ import { useUi, type ToolId } from './store';
 import { BRAND, assetUrl } from '../lib/brand';
 import { t } from '../lib/i18n';
 import { zoomBy } from '../render/viewport-store';
-import { Num, NumPair } from '../ui/Num';
+import { Num } from '../ui/Num';
+import { SizeLabel } from '../ui/SizeLabel';
 import './app.css';
 
 const TOOLS: Array<{ id: ToolId; label: string; icon: string; key: string }> = [
@@ -265,8 +266,7 @@ export function App(): ReactElement {
           )}
         </span>
         <span className="statusbar__item">
-          {t('status.size')}:{' '}
-          <NumPair left={doc.width} right={doc.height} separator="×" numerals={doc.numerals} />
+          <SizeLabel width={doc.width} height={doc.height} numerals={doc.numerals} />
         </span>
         <span className="statusbar__item statusbar__item--wide">
           {t('status.progress')}:{' '}

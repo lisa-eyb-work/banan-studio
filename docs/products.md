@@ -61,8 +61,16 @@ The chevron is drawn as nested Vs: a gold rim along the top edge (the hook end) 
 cream lining, on burgundy. The bracelet is peyote: gold along both edges, a gold band every ten rows,
 and a diamond with a cream halo repeating around the band.
 
+## مرحلة ب — ثلاث قطع من تصميمنا
+
+حلق هلال، تشوكر نجمة، إسورة موجة. القطع دي مش مبنية على أي قطعة من قطع أحمد ولا على باترون من
+الفيديوهات: الشكل والرسم اتصمموا من الصفر بأسلوبه وألوانه (عنابي وذهبي وكريمي، غرزة طوب للحلق
+وpeyote للتشوكر والإسورة). الفرق إن القطع السابقة كانت «إعادة بناء» لقطعه، ودول «تصميم جديد».
+
+- **حلق هلال**: حلقة مفتوحة من ناحية، بحرف ذهبي من برّه وحشوة كريمي من جوّه، على ٤ مم.
+- **تشوكر نجمة**: باند بعرض ١١ صف، بحرفين ذهبيين وخمس معيّنات ذهبية موزّعة كل ٣٤ خرزة حوالين الرقبة.
+- **إسورة موجة**: موجة ذهبية بحشوة كريمي ماشية حوالين الإسورة، على أرضية عنابي.
+
 ## Pieces still to build
 
-From `docs/collection-analysis.md`: a choker with a medallion, a necklace with a pendant, a fringe
-bracelet and a ring. The choker, bracelet and fringe bracelet are peyote; the earrings are brick.
-Every size for those is **تقدير** until a flat photo exists.
+مفيش قطع فاضلة من قطع أحمد: الستة كلها بقت في الكتالوج، والثلاثة الأصلية كمان. الجاي 3D m2.

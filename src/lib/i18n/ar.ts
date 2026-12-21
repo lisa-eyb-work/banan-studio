@@ -122,6 +122,8 @@ export const ar = {
   'status.col': 'عمود',
   'status.cell': 'خلية',
   'status.size': 'المقاس',
+  'status.width': 'عرض',
+  'status.height': 'صف',
   'status.beads': 'خرزة',
   'status.zoom': 'تكبير',
   'status.progress': 'التقدّم',

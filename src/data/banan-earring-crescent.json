@@ -1,0 +1,292 @@
+{
+  "schemaVersion": 1,
+  "app": {
+    "name": "banan-studio",
+    "version": "0.4.0"
+  },
+  "project": {
+    "id": "banan-earring-crescent",
+    "name": "حلق هلال",
+    "createdAt": "2026-12-21T00:00:00.000Z",
+    "updatedAt": "2026-12-21T00:00:00.000Z",
+    "stitch": "brick",
+    "width": 9,
+    "height": 11,
+    "beadMm": 4,
+    "startSide": "right",
+    "firstRowAt": "bottom",
+    "currency": "EGP",
+    "wastePct": 0,
+    "extraCostsMinor": 0,
+    "numerals": "arabic"
+  },
+  "beadTypes": [
+    {
+      "id": "banan-earring-crescent-bt1",
+      "label": "خرز لؤلؤي ٤ مم (تقدير)",
+      "sizeMm": 4,
+      "priceBasis": "per_pack",
+      "unitPriceMinor": 6000,
+      "packSize": 100,
+      "currency": "EGP"
+    }
+  ],
+  "palette": [
+    {
+      "id": "p0",
+      "code": "816",
+      "name": "عنابي",
+      "hex": "#6E2233",
+      "symbol": "A"
+    },
+    {
+      "id": "p1",
+      "code": "3820",
+      "name": "ذهبي",
+      "hex": "#C9A227",
+      "symbol": "B"
+    },
+    {
+      "id": "p2",
+      "code": "3865",
+      "name": "كريمي",
+      "hex": "#F6EFD9",
+      "symbol": "C"
+    }
+  ],
+  "grid": {
+    "encoding": "rle",
+    "rows": [
+      {
+        "offset": 0,
+        "count": 9,
+        "runs": [
+          [
+            65535,
+            9
+          ]
+        ]
+      },
+      {
+        "offset": 1,
+        "count": 9,
+        "runs": [
+          [
+            65535,
+            9
+          ]
+        ]
+      },
+      {
+        "offset": 0,
+        "count": 9,
+        "runs": [
+          [
+            65535,
+            2
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            65535,
+            2
+          ]
+        ]
+      },
+      {
+        "offset": 1,
+        "count": 9,
+        "runs": [
+          [
+            65535,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            65535,
+            2
+          ]
+        ]
+      },
+      {
+        "offset": 0,
+        "count": 9,
+        "runs": [
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            65535,
+            3
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            65535,
+            2
+          ]
+        ]
+      },
+      {
+        "offset": 1,
+        "count": 9,
+        "runs": [
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            65535,
+            7
+          ]
+        ]
+      },
+      {
+        "offset": 0,
+        "count": 9,
+        "runs": [
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            65535,
+            3
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            65535,
+            2
+          ]
+        ]
+      },
+      {
+        "offset": 1,
+        "count": 9,
+        "runs": [
+          [
+            65535,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            65535,
+            2
+          ]
+        ]
+      },
+      {
+        "offset": 0,
+        "count": 9,
+        "runs": [
+          [
+            65535,
+            2
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            65535,
+            2
+          ]
+        ]
+      },
+      {
+        "offset": 1,
+        "count": 9,
+        "runs": [
+          [
+            65535,
+            9
+          ]
+        ]
+      },
+      {
+        "offset": 0,
+        "count": 9,
+        "runs": [
+          [
+            65535,
+            9
+          ]
+        ]
+      }
+    ]
+  }
+}

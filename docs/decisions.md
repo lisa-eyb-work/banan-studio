@@ -130,3 +130,9 @@ commit.
   a catalogue product's declared size stops matching the piece's own shape. The grid guides follow
   the same rule: on a staggered piece each row's guides shift with its beads, so no guide line cuts
   through a bead, and the maker still counts the beads across in every row.
+- **D-30** (2026-12-21, main) — Every number on screen carries its label. A bare number is a bug: the
+  status bar showed «١٥ × ٨٥» with nothing next to it and read as the wrong thing. A size is now
+  written «N عرض × M صف», with a word on each number, because an Arabic line puts the width on the
+  right and the height on the left and a reader can take the pair either way. One component
+  (`src/ui/SizeLabel.tsx`) draws every size in the app, and `tests/unit/size-label.test.ts` fails the
+  build if a card prints the height first or drops the words.

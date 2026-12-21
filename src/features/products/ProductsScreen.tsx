@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { documentStore } from '../../app/document';
 import { t } from '../../lib/i18n';
-import { Num } from '../../ui/Num';
+import { SizeLabel } from '../../ui/SizeLabel';
 import { IMAGE_DEFAULTS, imageSize, paintPattern } from '../../render/export-image';
 import { PRODUCTS, blankOf, type Product } from '../../data/products';
 
@@ -55,9 +55,11 @@ export function ProductsScreen({ onClose }: { onClose: () => void }): ReactEleme
                 {product.kindAr} · {product.stitchAr}
               </p>
               <p className="product__size">
-                {t('status.size')}:{' '}
-                <Num value={product.document.width} numerals={product.document.numerals} /> ×{' '}
-                <Num value={product.document.height} numerals={product.document.numerals} />
+                <SizeLabel
+                  width={product.document.width}
+                  height={product.document.height}
+                  numerals={product.document.numerals}
+                />
               </p>
               <div className="product__actions">
                 <button

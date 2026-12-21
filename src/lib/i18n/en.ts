@@ -122,6 +122,8 @@ export const en: Record<MessageKey, string> = {
   'status.col': 'Column',
   'status.cell': 'Cell',
   'status.size': 'Size',
+  'status.width': 'across',
+  'status.height': 'rows',
   'status.beads': 'beads',
   'status.zoom': 'Zoom',
   'status.progress': 'Progress',

@@ -9,6 +9,9 @@ import wideBraceletFile from './banan-bracelet-wide.json';
 import necklaceFile from './banan-necklace-pendant.json';
 import ringFile from './banan-ring-band.json';
 import fringeFile from './banan-bracelet-fringe.json';
+import crescentFile from './banan-earring-crescent.json';
+import starChokerFile from './banan-choker-star.json';
+import waveFile from './banan-bracelet-wave.json';
 
 /**
  * The catalogue the app opens with: a finished piece (coloured) and the same size as an empty
@@ -86,6 +89,30 @@ export const PRODUCTS: Product[] = [
     kindAr: 'إسورة',
     stitchAr: 'peyote',
     document: load(fringeFile),
+  },
+  {
+    id: 'banan-earring-crescent',
+    nameAr: 'حلق هلال',
+    nameEn: 'Crescent earring',
+    kindAr: 'حلق',
+    stitchAr: 'غرزة طوب (brick)',
+    document: load(crescentFile),
+  },
+  {
+    id: 'banan-choker-star',
+    nameAr: 'تشوكر نجمة',
+    nameEn: 'Star choker',
+    kindAr: 'تشوكر',
+    stitchAr: 'peyote',
+    document: load(starChokerFile),
+  },
+  {
+    id: 'banan-bracelet-wave',
+    nameAr: 'إسورة موجة',
+    nameEn: 'Wave bracelet',
+    kindAr: 'إسورة',
+    stitchAr: 'peyote',
+    document: load(waveFile),
   },
   {
     id: 'banan-choker-medallion',
