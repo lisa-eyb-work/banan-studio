@@ -47,6 +47,14 @@ numbering is the execution order, not the order Ahmed listed the ideas in.
 10. **Learning mode.** Knot types explained, then the first five rows as a guided exercise. Reuses
     the guide's progress model.
 
+## Phase 3D (after this roadmap, on its own plan)
+
+Real 3D previews and a shape system (bracelet, full hoop, half hoop, drop earring, stud earring,
+ring, pendant/medallion) plus a featureless mannequin, with bead earrings as a second product.
+Technical plan: `docs/3d-plan.md`. The current 2D preview stays as the fallback and is never
+removed. Ahmed asked for the plan before any 3D code, and for 3D not to start before the
+row-by-row guide, the verified DMC palette and export are done.
+
 ## Not planned
 
 No cloud accounts, no dark theme, no bead mode in the UI (the code stays behind its flag), no
