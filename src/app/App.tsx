@@ -1,9 +1,13 @@
 import type { ReactElement } from 'react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EditorCanvas } from '../features/editor/EditorCanvas';
 import { TextDialog } from '../features/text/TextDialog';
 import { BeadDialog } from '../features/palette/BeadDialog';
+import { BraceletPreview } from '../features/preview/BraceletPreview';
 import { ProjectBar } from '../features/project/ProjectBar';
+import { MoreSheet } from '../features/shell/MoreSheet';
+import { QuickBar } from '../features/shell/QuickBar';
+import { downloadPatternPng } from '../features/project/exportPng';
 import { loadCurrentProject, startAutosave } from '../core/persistence/storage';
 import { PalettePanel } from '../features/palette/PalettePanel';
 import { CostPanel } from '../features/cost/CostPanel';
@@ -33,6 +37,8 @@ export function App(): ReactElement {
     setPanel,
     showAbout,
     setAbout,
+    previewOpen,
+    setPreviewOpen,
     panelOpen,
     setPanelOpen,
     setTextOpen,
@@ -40,6 +46,7 @@ export function App(): ReactElement {
   const status = useUi((state) => state.status);
   const doc = documentStore.doc;
   const canvasHost = useRef<HTMLDivElement | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,7 +112,7 @@ export function App(): ReactElement {
             <span className="topbar__project">{doc.name}</span>
           </div>
         </div>
-        <div className="topbar__actions">
+        <div className="topbar__actions topbar__actions--desktop">
           <ProjectBar />
           <button
             type="button"
@@ -148,8 +155,32 @@ export function App(): ReactElement {
           >
             {t('text.open')}
           </button>
+          <button type="button" className="ghost-button" onClick={() => setPreviewOpen(true)}>
+            {t('preview.title')}
+          </button>
           <button type="button" className="ghost-button" onClick={() => setAbout(true)}>
             {t('editor.about')}
+          </button>
+        </div>
+        <div className="topbar__actions topbar__actions--mobile">
+          <button
+            type="button"
+            className="primary-button primary-button--compact topbar__export"
+            onClick={() => {
+              void downloadPatternPng(documentStore.doc).catch(() => {});
+            }}
+            title={t('file.png')}
+          >
+            <span aria-hidden="true">▣</span> {t('shell.export')}
+          </button>
+          <button
+            type="button"
+            className="icon-button topbar__more"
+            aria-label={t('shell.more')}
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen(true)}
+          >
+            <span aria-hidden="true">⋯</span>
           </button>
         </div>
       </header>
@@ -183,6 +214,8 @@ export function App(): ReactElement {
         <main className="stage" ref={canvasHost}>
           <EditorCanvas />
         </main>
+
+        <QuickBar />
 
         <aside className={`sidebar${panelOpen ? ' sidebar--open' : ''}`}>
           <div className="tabs" role="tablist">
@@ -251,6 +284,9 @@ export function App(): ReactElement {
 
       <TextDialog />
       <BeadDialog />
+
+      {previewOpen ? <BraceletPreview onClose={() => setPreviewOpen(false)} /> : null}
+      {moreOpen ? <MoreSheet onClose={() => setMoreOpen(false)} onZoom={zoom} /> : null}
 
       {showAbout ? (
         <div className="modal" role="dialog" aria-modal="true" aria-label={t('about.title')}>
