@@ -6,7 +6,7 @@
 <p align="center">Arabic beadwork on a digital loom.</p>
 
 <p align="center">
-  <a href="https://lisa-eyb-work.github.io/banan-studio/">Open the app</a> ·
+  <a href="https://banan-studio.pages.dev/">Open the app</a> ·
   <a href="docs/samples/banan-demo.pdf">Sample PDF</a> ·
   <a href="docs/plan.md">Plan</a> ·
   <a href="docs/decisions.md">Decisions</a> ·

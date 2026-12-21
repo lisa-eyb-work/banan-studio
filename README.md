@@ -6,7 +6,7 @@
 <p align="center">خرز عربي على نول رقمي.</p>
 
 <p align="center">
-  <a href="https://lisa-eyb-work.github.io/banan-studio/">افتح التطبيق</a> ·
+  <a href="https://banan-studio.pages.dev/">افتح التطبيق</a> ·
   <a href="docs/samples/banan-demo.pdf">نموذج PDF</a> ·
   <a href="docs/plan.md">الخطة</a> ·
   <a href="docs/decisions.md">القرارات</a> ·
