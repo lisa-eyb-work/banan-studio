@@ -3,7 +3,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { PatternDocument } from '../../core/model/document';
 import { bandGeometry, flatGeometry, type BandGeometry, type FlatGeometry } from './band';
 import { bodyOf, girthOf, type PieceBody } from './piece';
-import type { ViewMode } from '../presentation';
+import { presentationOf, type ViewMode } from '../presentation';
+import { EMPTY } from '../../core/model/cells';
 
 /**
  * The 3D preview: one instanced knot mesh for the whole band, coloured from the palette, on a
@@ -178,7 +179,8 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
   let knots: THREE.InstancedMesh | null = null;
 
   const piece: PieceBody = bodyOf(doc);
-  const flat: boolean = piece.kind === 'earring';
+  // A hanging piece is a panel in every view: an earring, and a neck piece too short to go round.
+  const flat: boolean = piece.hanging;
   let geometry: BandGeometry = bandGeometry(doc, doc.beadMm, piece.around);
   let panel: FlatGeometry = flatGeometry(doc, doc.beadMm);
   const matrix = new THREE.Matrix4();
@@ -256,7 +258,7 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
           }
         });
         // The head belongs to the model view only: it may arrive while another view is on screen.
-        model.visible = flat && mode === 'three';
+        model.visible = piece.kind === 'earring' && mode === 'three';
         head = model;
         group.add(model);
         applyCamera();
@@ -394,6 +396,28 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     return mesh;
   };
 
+  /**
+   * A ring laid flat: the piece seen face on, rows running round the finger and the knots across the
+   * band stacking outward. A ring shown as a straight strip is a bracelet's shape, not its own.
+   */
+  const ringPlacements = (): { x: number; y: number; angle: number; colour: number }[] => {
+    const mm = doc.beadMm;
+    const rows = Math.max(1, doc.height);
+    const across = Math.max(1, doc.width);
+    const radius = Math.max(mm, (rows * mm) / (2 * Math.PI));
+    const list: { x: number; y: number; angle: number; colour: number }[] = [];
+    for (let row = 0; row < doc.height; row += 1) {
+      for (let col = 0; col < doc.width; col += 1) {
+        const colour = doc.cells[row * doc.width + col];
+        if (colour === EMPTY) continue;
+        const angle = (row / rows) * Math.PI * 2;
+        const reach = radius + (col - (across - 1) / 2) * mm;
+        list.push({ x: Math.cos(angle) * reach, y: Math.sin(angle) * reach, angle, colour });
+      }
+    }
+    return list;
+  };
+
   const rebuild = (): void => {
     geometry = bandGeometry(doc, doc.beadMm, piece.around);
     panel = flatGeometry(doc, doc.beadMm);
@@ -426,10 +450,16 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     }
     // Which lattice the beads use: the piece's own shape decides it, never the mode. A hanging piece
     // is a panel in every view; a band is a band in the wrapped and the model views and lies flat in
-    // the flat view. The bead geometry, the material and the instancing are one set of objects for
-    // all three views, so a view can only change the body under the beads (D-43).
-    const onPlane = flat || mode === 'flat';
-    const placements = onPlane ? panel.placements : geometry.placements;
+    // the flat view; a ring laid flat is a closed ring, not a straight strip. The bead geometry, the
+    // material and the instancing are one set of objects for all three views, so a view can only
+    // change the body under the beads (D-43).
+    const ringView = mode === 'flat' && !flat && presentationOf(doc).flat.shape === 'ring';
+    const onPlane = !ringView && (flat || mode === 'flat');
+    const placements = ringView
+      ? ringPlacements()
+      : onPlane
+        ? panel.placements
+        : geometry.placements;
     placementCount = placements.length;
     const wantedSegments = beadSegments(placements.length);
     if (knotGeometry.parameters.segments !== wantedSegments || knotMmBuilt !== doc.beadMm) {
@@ -448,7 +478,7 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     }
     target.set(0, 0, 0);
     // The head belongs to the model view only: it stays loaded, but it is not in the other views.
-    if (head) head.visible = flat && mode === 'three';
+    if (head) head.visible = piece.kind === 'earring' && mode === 'three';
     if (flat && mode !== 'three') {
       // A hanging piece away from the head: its own felt backing, cut to the piece's outline, and in
       // the wrapped view the gentle curve the piece takes as it hangs. No rectangle behind it.
@@ -457,7 +487,7 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       group.add(backing);
       thread = buildThread(bend);
       group.add(thread);
-    } else if (flat) {
+    } else if (flat && piece.kind === 'earring') {
       // The model view: the head, the ear wire and the drop, all at their real sizes (D-42).
       const assembly = new THREE.Group();
       const lobeX = HEAD_EAR.x * HEAD_SCALE;
@@ -491,6 +521,21 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       pivot.add(swingGroup);
       assembly.add(pivot);
       loadHead();
+      earAssembly = assembly;
+      group.add(assembly);
+    } else if (flat) {
+      // A neck piece whose chart is too short to go round the neck hangs from its chain instead of
+      // being wrapped round a neck it cannot reach: the piece itself, its own size, on a chain that
+      // leaves the top of the frame (D-45).
+      const assembly = new THREE.Group();
+      const pivot = new THREE.Group();
+      const swingGroup = new THREE.Group();
+      hanger = swingGroup;
+      swing = 0;
+      swingSpeed = 0;
+      swingClock = 0;
+      pivot.add(swingGroup);
+      assembly.add(pivot);
       earAssembly = assembly;
       group.add(assembly);
     } else if (mode !== 'flat') {
@@ -535,7 +580,13 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     const colours = new Float32Array(Math.max(1, count) * 3);
     for (let index = 0; index < count; index += 1) {
       const placement = placements[index];
-      if (flat) {
+      if (ringView) {
+        const dot = placement as { x: number; y: number; angle: number };
+        position.set(dot.x, dot.y, 0);
+        tangent.set(-Math.sin(dot.angle), Math.cos(dot.angle), 0);
+        quaternion.setFromUnitVectors(axisZ, tangent);
+        scale.set(1, 1, 1);
+      } else if (flat) {
         const dot = placement as { x: number; y: number };
         // The lattice is centred on its own middle; hang it from the lobe instead, so row 0 is the
         // top row exactly as it is in the chart and the guide.
@@ -581,12 +632,33 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       // still reads as attached to the lobe instead of floating under it.
       const highest = panel.placements.reduce((top, dot) => Math.max(top, dot.y), -Infinity);
       const wireLength = Math.max(0.6, panel.height / 2 - highest + 0.6);
-      const wire = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.45, 0.45, wireLength, 8),
-        limbMaterial,
-      );
-      wire.position.y = -wireLength / 2;
-      hanger.add(wire);
+      // On the ear the wire only closes the gap to the lobe; on a neck piece the same wire keeps
+      // going up out of the frame, so the piece reads as hanging on a chain (D-45).
+      const chainUp = piece.kind === 'earring' ? 0 : 34;
+      if (chainUp > 0) {
+        // A bead chain, not a rod: links the size of the cord's beads, so the piece reads as strung
+        // on a necklace instead of pinned to a wire (D-45).
+        const linkMm = 1.7;
+        const links = Math.ceil((wireLength + chainUp) / linkMm);
+        const chain = new THREE.InstancedMesh(
+          new THREE.SphereGeometry(0.62, 10, 8),
+          metalMaterial,
+          links,
+        );
+        for (let link = 0; link < links; link += 1) {
+          matrix.makeTranslation(0, chainUp - link * linkMm, 0);
+          chain.setMatrixAt(link, matrix);
+        }
+        chain.instanceMatrix.needsUpdate = true;
+        hanger.add(chain);
+      } else {
+        const wire = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.45, 0.45, wireLength, 8),
+          limbMaterial,
+        );
+        wire.position.y = -wireLength / 2;
+        hanger.add(wire);
+      }
     } else {
       group.add(knots);
     }
@@ -596,7 +668,14 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
     // the moment the model opens, on any screen, and the maker zooms in from there. The radius comes
     // from the piece's own millimetres, so a 17 cm bracelet and a 36 cm choker are both framed.
     const contextMm = CONTEXT_MM[piece.kind];
-    if (flat && mode === 'three') {
+    if (flat && mode === 'three' && piece.kind !== 'earring') {
+      // The pendant and the chain above it: the piece fills the frame at its own size, and the
+      // chain leaves the top edge, the way a necklace looks on a stand.
+      const chainUp = 34;
+      fitHalfHeight = (panel.height + 8 + chainUp) / 2;
+      fitHalfWidth = Math.max(10, panel.width / 2 + 6);
+      target.set(0, (chainUp - panel.height - 8) / 2, 0);
+    } else if (flat && mode === 'three') {
       // The drop and the lobe it hangs from, at their real sizes; the head is cropped around them.
       // Far enough back that the head reads as a head (chin to crown), not as skin and a neck: the
       // drop is small at this distance, and the zoom button is how the maker gets closer.
@@ -605,6 +684,12 @@ export function createBandScene(canvas: HTMLCanvasElement, doc: PatternDocument)
       fitHalfHeight = (top - bottom) / 2;
       fitHalfWidth = Math.max(52, panel.width / 2 + 16);
       target.set(HEAD_EAR.x * HEAD_SCALE * 0.7, 15, 0);
+    } else if (ringView) {
+      const reach =
+        Math.max(1, (doc.height * doc.beadMm) / (2 * Math.PI)) + (doc.width * doc.beadMm) / 2;
+      fitHalfWidth = reach + 4;
+      fitHalfHeight = reach + 4;
+      target.set(0, 0, 0);
     } else if (onPlane) {
       // Laid flat, or wrapped on its own curve: the frame is the beads' own extent, not the chart's
       // bounding box, so an empty top row cannot push the piece out of frame.

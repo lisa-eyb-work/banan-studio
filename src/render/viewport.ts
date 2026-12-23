@@ -15,6 +15,14 @@ export interface Viewport {
 export const BASE_BEAD_PX = 16;
 export const MIN_SCALE = 1.6;
 export const MAX_SCALE = 512;
+/**
+ * Pixels per bead at which the renderer can draw a bead instead of a coloured square. Below this a
+ * bead is smaller than a pixel, so the chart draws cells — and a long piece opened fitted to the
+ * screen shows a grid of squares, which is not what the piece looks like (Ahmed, 22 Dec).
+ */
+export const BEAD_SCALE = 6;
+/** Staggered stitches need one more pixel before the disc reads as a bead. */
+export const BEAD_SCALE_STAGGERED = 8;
 
 export function clampScale(scale: number): number {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
@@ -91,11 +99,17 @@ export function fitViewport(
   canvasWidth: number,
   canvasHeight: number,
   padding = 24,
+  minScale = 0,
 ): Viewport {
   const usableWidth = Math.max(1, canvasWidth - padding * 2);
   const usableHeight = Math.max(1, canvasHeight - padding * 2);
+  // A piece too long to fit at bead size opens at bead size instead of shrinking to squares: the
+  // whole chart is one pinch away, and the piece itself is what the maker is looking at.
   const scale = clampScale(
-    Math.min(usableWidth / Math.max(1, width), usableHeight / Math.max(1, height)),
+    Math.max(
+      Math.min(usableWidth / Math.max(1, width), usableHeight / Math.max(1, height)),
+      minScale,
+    ),
   );
   return {
     scale,

@@ -1,5 +1,7 @@
 import type { ReactElement } from 'react';
 import { useCallback, useEffect, useRef } from 'react';
+import { isStaggered } from '../../core/geometry/staggered';
+import type { StitchId } from '../../core/model/document';
 import { EMPTY } from '../../core/model/cells';
 import { CellPatchBuilder } from '../../core/commands/cell-commands';
 import { documentStore } from '../../app/document';
@@ -8,6 +10,8 @@ import { useUi } from '../../app/store';
 import { PatternRenderer, type RendererTheme } from '../../render/renderer';
 import { hitTest, cellsBetween } from '../../render/hit-test';
 import {
+  BEAD_SCALE,
+  BEAD_SCALE_STAGGERED,
   clampOffsets,
   fitViewport,
   pinchViewport,
@@ -16,6 +20,11 @@ import {
   type Viewport,
 } from '../../render/viewport';
 import { getViewport, setViewport, subscribeViewport } from '../../render/viewport-store';
+
+/** The zoom a bead needs before it can be drawn as a bead rather than a cell. */
+function beadScale(doc: { stitch: StitchId }): number {
+  return isStaggered(doc.stitch) ? BEAD_SCALE_STAGGERED : BEAD_SCALE;
+}
 
 const THEME: RendererTheme = {
   canvas: '#ffffff',
@@ -94,7 +103,14 @@ export function EditorCanvas(): ReactElement {
       renderer.resize(rect.width, rect.height, window.devicePixelRatio || 1);
       const doc = documentStore.doc;
       if (!viewAdjustedRef.current) {
-        viewportRef.current = fitViewport(doc.width, doc.height, rect.width, rect.height, 20);
+        viewportRef.current = fitViewport(
+          doc.width,
+          doc.height,
+          rect.width,
+          rect.height,
+          20,
+          beadScale(doc),
+        );
         setViewport(viewportRef.current);
       } else if (lastSize.width > 0) {
         // The canvas changed size under a view the maker set: keep the same point of the pattern
@@ -113,7 +129,14 @@ export function EditorCanvas(): ReactElement {
     refitRef.current = (): void => {
       const rect = host.getBoundingClientRect();
       const doc = documentStore.doc;
-      viewportRef.current = fitViewport(doc.width, doc.height, rect.width, rect.height, 20);
+      viewportRef.current = fitViewport(
+        doc.width,
+        doc.height,
+        rect.width,
+        rect.height,
+        20,
+        beadScale(doc),
+      );
       setViewport(viewportRef.current);
       viewAdjustedRef.current = false;
       repaint();
